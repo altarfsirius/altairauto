@@ -7913,7 +7913,7 @@ Dimensi
             <tr><td class="mono">2026-10-28</td><td>Rev 10: layar iPhone tidak lagi memperbesar halaman sendiri saat mengetik (kolom isian berfont 16px di layar sentuh) dan kolom tanggal tidak melebihi lebar layar.</td></tr>
             <tr><td class="mono">2026-10-31</td><td>Rev 11: koneksi Tuntas / VEGA TEMPUS dipensiunkan (digantikan Polaris One); Task template Suzuki All New Ertiga bertambah 33 item dari buku servis Paket A&ndash;D dan tabel jadwal berkala 32 baris (bahasa Inggris, tanpa duplikat).</td></tr>
             <tr><td class="mono">2026-10-31</td><td>Rev 12: pilihan Work Type (jenis pekerjaan Task) dan kotak pencarian option box diubah ke bahasa Inggris (nilai data tidak berubah).</td></tr>
-            <tr><td class="mono">2026-11-28</td><td>Rev 79: tombol panah ke atas di tengah bawah layar (hanya ponsel/tablet sentuh, muncul setelah menggulir; tidak mengubah tampilan lain).</td></tr><tr><td class="mono">2026-11-28</td><td>Rev 78: Indeks Kesehatan Kendaraan (0–100, pengurang transparan, keyakinan data) dan deteksi umur part dini/berulang dari riwayat Work Order + Baseline, di Prediksi &amp; Kelaikan. Tampilan tidak berubah.</td></tr><tr><td class="mono">2026-11-28</td><td>Rev 77: Baselines: registri titik acuan per kendaraan (kartu Baselines di Plan Board, di bawah HAMMP) untuk perawatan terakhir, pengukuran kondisi, umur komponen, serta lead time dan biaya per km. Baseline perawatan dipakai mesin due date bila belum ada riwayat atau bila lebih baru; baseline pengukuran menggantikan median otomatis di Kesehatan Kelistrikan dan Suhu. Tidak pernah menimpa: versi lama ditandai diganti. Perlu menjalankan migration_rev77.sql sekali di Supabase. Tampilan lain tidak berubah.</td></tr>
+            <tr><td class="mono">2026-11-29</td><td>Rev 82: Instruksi pembersihan sistem lain. Bila item dihapus, saklar sinkron Polaris One dimatikan, atau koneksi Notion/Polaris One dilepas, database mencatat apa yang harus dihapus manual (tautan halaman Notion, kode Polaris One/APM); daftar periksa di Settings dan pemberitahuan di Home. Altair Auto tidak menghapus apa pun di sistem lain. Butuh migration_rev82.sql.</td></tr><tr><td class="mono">2026-11-29</td><td>Rev 81: Audit Trail (siapa mengubah apa, kapan, nilai lama dan baru; dicatat trigger database, dibaca admin di Settings) dan fallback lama "login = admin" dimatikan (gagal-tertutup bila tabel akun tidak ada). Butuh migration_rev81.sql. Tampilan lain tidak berubah.</td></tr><tr><td class="mono">2026-11-29</td><td>Rev 80: Backup status COMPLETE/PARTIAL/FAILED, manifest checksum per tabel, pratinjau restore (ditambah/diperbarui), backup terenkripsi (AES-GCM) dengan kata sandi pemilik. Tampilan lain tidak berubah.</td></tr><tr><td class="mono">2026-11-28</td><td>Rev 79: tombol panah ke atas di tengah bawah layar (hanya ponsel/tablet sentuh, muncul setelah menggulir; tidak mengubah tampilan lain).</td></tr><tr><td class="mono">2026-11-28</td><td>Rev 78: Indeks Kesehatan Kendaraan (0–100, pengurang transparan, keyakinan data) dan deteksi umur part dini/berulang dari riwayat Work Order + Baseline, di Prediksi &amp; Kelaikan. Tampilan tidak berubah.</td></tr><tr><td class="mono">2026-11-28</td><td>Rev 77: Baselines: registri titik acuan per kendaraan (kartu Baselines di Plan Board, di bawah HAMMP) untuk perawatan terakhir, pengukuran kondisi, umur komponen, serta lead time dan biaya per km. Baseline perawatan dipakai mesin due date bila belum ada riwayat atau bila lebih baru; baseline pengukuran menggantikan median otomatis di Kesehatan Kelistrikan dan Suhu. Tidak pernah menimpa: versi lama ditandai diganti. Perlu menjalankan migration_rev77.sql sekali di Supabase. Tampilan lain tidak berubah.</td></tr>
             <tr><td class="mono">2026-11-28</td><td>Rev 76: Mesin due date: untuk item berbasis KM yang juga punya batas bulan OEM, tanggal jatuh tempo kini memakai yang lebih cepat antara proyeksi KM dan batas bulan (dihitung dari tanggal pekerjaan terakhir), dan popup Ikhtisar menandai pemicunya (KM atau waktu). Ambang Segera untuk motor menjadi 1.000 km, sama dengan mobil, sesuai dokumen arahan. Item tanpa riwayat tetap berlabel asumsi.</td></tr>
             <tr><td class="mono">2026-11-25</td><td>Rev 75: Empat kotak angka di Ikhtisar (Terlambat, Minggu ini, Segera, Work Order aktif) bisa diketuk dan membuka daftar rinci berisi nama pekerjaan, kendaraan, KM jatuh tempo, tanggal jatuh tempo, dan status. Daftar Work Order bisa diketuk untuk membuka Work Order. Tutup dengan tombol, ketuk latar, atau Esc. Tampilan lain tidak berubah.</td></tr>
             <tr><td class="mono">2026-11-24</td><td>Rev 74: Grafik Prediksi (Insight): label sumbu odometer tidak lagi terpotong di sisi kiri (mis. 15.000 tampil utuh, bukan 5.000). Ruang label menyesuaikan lebar angka. Tampilan lain tidak berubah.</td></tr>
@@ -16455,32 +16455,82 @@ async function collect(){
     out.tables.work_order = typeof workOrders !== 'undefined' ? workOrders : [];
     out.tables.job_card = typeof jobCards !== 'undefined' ? jobCards : [];
   }
+  out.manifest = { status:null, total:0, expected:TABLES.length, tables:{} };
+  for(const k of Object.keys(out.tables)){ const rows = out.tables[k]; out.manifest.tables[k] = { rows:rows.length, sha:await sha256(JSON.stringify(rows)) }; out.manifest.total += rows.length; }
+  const nErr = Object.keys(out.errors).length, nOk = Object.keys(out.tables).length;
+  out.manifest.status = nOk === 0 ? 'FAILED' : (nErr || !(REAL && typeof sb !== 'undefined' && sb)) ? 'PARTIAL' : 'COMPLETE';
   return out;
 }
+/* Rev 80: enkripsi cadangan (AES-GCM 256, kunci dari kata sandi lewat PBKDF2-SHA256). Kata sandi tidak disimpan dan tidak dapat dipulihkan. */
+function b64(u8){ let s = ''; for(let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+function unb64(t){ const s = atob(t), u = new Uint8Array(s.length); for(let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+async function deriveKey(pw, salt, iter){ const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({ name:'PBKDF2', salt, iterations:iter, hash:'SHA-256' }, km, { name:'AES-GCM', length:256 }, false, ['encrypt', 'decrypt']); }
+async function encText(txt, pw){ const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), iter = 250000, key = await deriveKey(pw, salt, iter); const ct = new Uint8Array(await crypto.subtle.encrypt({ name:'AES-GCM', iv }, key, new TextEncoder().encode(txt))); return JSON.stringify({ app:'Altair Auto', format:'enc1', kdf:'PBKDF2-SHA256', iter, salt:b64(salt), iv:b64(iv), data:b64(ct) }); }
+async function decText(w, pw){ try{ const key = await deriveKey(pw, unb64(w.salt), Number(w.iter) || 250000); const pt = await crypto.subtle.decrypt({ name:'AES-GCM', iv:unb64(w.iv) }, key, unb64(w.data)); return new TextDecoder().decode(pt); }catch(e){ throw new Error('Kata sandi salah atau berkas rusak.'); } }
 function download(name, txt, type){ const b = new Blob([txt], { type:type || 'application/json' }), u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
-async function doBackup(tag){
-  const d = await collect(); const txt = JSON.stringify(d), h = await sha256(txt);
-  const name = 'altair_auto_backup_' + (tag || 'manual') + '_' + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
+async function doBackup(tag, pw){
+  const d = await collect(), st = d.manifest.status, n = d.manifest.total;
+  if(st === 'FAILED'){ const e = Object.keys(d.errors).map(k => k + ': ' + d.errors[k]).slice(0, 3).join('; '); BK.last = { name:null, sha:null, rows:0, tables:0, errors:d.errors, status:st, enc:false }; try{ localStorage.setItem('ik_bk_last', JSON.stringify({ t:Date.now(), status:st, rows:0 })); }catch(_){} throw new Error('Backup GAGAL (FAILED): tidak ada tabel yang terbaca' + (e ? ' (' + e + ')' : '') + '. Tidak ada berkas dibuat.'); }
+  let txt = JSON.stringify(d); const h = await sha256(txt), enc = !!pw; if(enc) txt = await encText(txt, pw);
+  const name = 'altair_auto_backup_' + (tag || 'manual') + (enc ? '_terenkripsi' : '') + '_' + st.toLowerCase() + '_' + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
   download(name, txt);
-  const n = Object.keys(d.tables).reduce((s, k) => s + d.tables[k].length, 0);
-  BK.last = { name, sha:h, rows:n, tables:Object.keys(d.tables).length, errors:d.errors };
+  BK.last = { name, sha:h, rows:n, tables:Object.keys(d.tables).length, errors:d.errors, status:st, enc, expected:d.manifest.expected, at:Date.now() };
+  try{ localStorage.setItem('ik_bk_last', JSON.stringify({ t:BK.last.at, status:st, rows:n, enc })); }catch(_){}
   return BK.last;
+}
+const BKTXT = { COMPLETE:'COMPLETE (lengkap)', PARTIAL:'PARTIAL (belum lengkap)', FAILED:'FAILED (gagal)' };
+async function pvBuild(d){
+  const rows = [];
+  for(const t of TABLES){
+    const f = d.tables[t]; if(!Array.isArray(f) || !f.length) continue;
+    let ids = null; try{ ids = new Set(); let from = 0; for(;;){ const r = await sb.from(t).select('id').range(from, from + 999); if(r.error){ ids = null; break; } (r.data || []).forEach(x => ids.add(x.id)); if(!r.data || r.data.length < 1000) break; from += 1000; } }catch(_){ ids = null; }
+    const fi = f.filter(x => x && x.id != null), upd = ids ? fi.filter(x => ids.has(x.id)).length : null;
+    rows.push({ t, file:f.length, db:ids ? ids.size : null, add:ids ? f.length - upd : null, upd });
+  }
+  return rows;
 }
 const backup = {
   async run(){
     if(BK.busy) return; BK.busy = true; BK.msg = { k:'ok', t:'Membuat backup…' }; settings.render();
-    try{ const r = await doBackup('manual'); BK.msg = { k:Object.keys(r.errors).length ? 'warn' : 'ok', t:'Backup diunduh: ' + r.name + ' — ' + r.rows + ' baris dari ' + r.tables + ' tabel. SHA-256 ' + r.sha + (Object.keys(r.errors).length ? '. Tabel gagal dibaca (dilewati): ' + Object.keys(r.errors).join(', ') : '') }; }
-    catch(e){ BK.msg = { k:'err', t:'Backup gagal: ' + (e && e.message) }; }
+    try{ const r = await doBackup('manual'); const hasErr = Object.keys(r.errors).length; BK.msg = { k:r.status === 'COMPLETE' ? 'ok' : 'warn', t:'Backup diunduh: ' + r.name + ' — status ' + BKTXT[r.status] + ', ' + r.rows + ' baris dari ' + r.tables + ' tabel. SHA-256 ' + r.sha + (hasErr ? '. Tabel gagal dibaca: ' + Object.keys(r.errors).join(', ') + '. Backup ini BELUM LENGKAP; jangan dianggap cukup.' : (r.status === 'PARTIAL' ? '. Mode contoh: hanya 3 tabel.' : '')) }; }
+    catch(e){ BK.msg = { k:'err', t:(e && e.message) || 'Backup gagal.' }; }
     BK.busy = false; settings.render();
   },
+  async runEnc(){
+    if(BK.busy) return; const i = $('bkPw'), pw = i ? i.value : '';
+    if(pw.length < 8){ BK.msg = { k:'err', t:'Kata sandi minimal 8 karakter. Kata sandi tidak disimpan dan tidak bisa dipulihkan; tanpa itu berkas tidak bisa dibuka.' }; settings.render(); return; }
+    BK.busy = true; BK.msg = { k:'ok', t:'Membuat backup terenkripsi…' }; settings.render();
+    try{ const r = await doBackup('manual', pw); const hasErr = Object.keys(r.errors).length; BK.msg = { k:r.status === 'COMPLETE' ? 'ok' : 'warn', t:'Backup terenkripsi diunduh: ' + r.name + ' — status ' + BKTXT[r.status] + ', ' + r.rows + ' baris. Simpan kata sandi di tempat aman; tanpa itu berkas tidak bisa dibuka.' + (hasErr ? ' Tabel gagal dibaca: ' + Object.keys(r.errors).join(', ') + '.' : '') }; }
+    catch(e){ BK.msg = { k:'err', t:(e && e.message) || 'Backup gagal.' }; }
+    const i2 = $('bkPw'); if(i2) i2.value = ''; BK.busy = false; settings.render();
+  },
   async pick(inp){
-    const f = inp.files && inp.files[0]; if(!f) return;
+    const f = inp.files && inp.files[0]; if(!f) return; BK.enc = null;
     try{
       const txt = await f.text(), d = JSON.parse(txt);
+      if(d && d.format === 'enc1' && d.data){ BK.enc = { w:d, name:f.name }; BK.pending = null; BK.msg = { k:'warn', t:'Berkas terenkripsi. Masukkan kata sandi lalu tekan Buka.' }; settings.render(); return; }
+      await backup.load(txt, f.name);
+    }catch(e){ BK.pending = null; BK.msg = { k:'err', t:'File tidak valid: ' + (e && e.message) }; settings.render(); }
+    try{ inp.value = ''; }catch(_){}
+  },
+  async unlock(){
+    const e = BK.enc, i = $('bkUnlock'); if(!e) return; const pw = i ? i.value : '';
+    try{ const txt = await decText(e.w, pw); BK.enc = null; await backup.load(txt, e.name); }
+    catch(x){ BK.msg = { k:'err', t:(x && x.message) || 'Gagal membuka.' }; settings.render(); }
+  },
+  async load(txt, name){
+    try{
+      const d = JSON.parse(txt);
       if(!d || !/^(altair auto|aldebaran ?cura|aldebaracura|autoprima)$/i.test(String(d.app || '').replace(/\s+/g, ' ').trim()) || !d.tables) throw new Error('Bukan file backup Altair Auto.');
       const counts = Object.keys(d.tables).map(k => k + ': ' + (Array.isArray(d.tables[k]) ? d.tables[k].length : '?'));
-      BK.pending = { d, name:f.name, sha:await sha256(txt), counts };
-      BK.msg = { k:'warn', t:'File dibaca. Periksa ringkasan lalu ketik RESTORE untuk melanjutkan.' };
+      const man = d.manifest, bad = [];
+      if(man && man.tables){ for(const k of Object.keys(man.tables)){ const rows = d.tables[k]; if(!Array.isArray(rows) || rows.length !== man.tables[k].rows || await sha256(JSON.stringify(rows)) !== man.tables[k].sha) bad.push(k); } }
+      if(bad.length){ BK.pending = null; BK.msg = { k:'err', t:'Berkas TIDAK lulus pemeriksaan checksum per tabel (' + bad.join(', ') + '). Berkas berubah atau rusak: jangan di-restore.' }; settings.render(); return; }
+      BK.msg = { k:'ok', t:'Memeriksa isi berkas terhadap database…' }; BK.pending = null; settings.render();
+      let preview = null; if(REAL && typeof sb !== 'undefined' && sb){ try{ preview = await pvBuild(d); }catch(_){ preview = null; } }
+      const note = man ? (man.status === 'COMPLETE' ? 'Checksum per tabel cocok. Status backup: COMPLETE.' : 'Checksum cocok, tetapi status backup ini ' + man.status + ': sebagian tabel tidak ada di berkas.') : 'Berkas lama tanpa manifest: checksum per tabel tidak dapat diperiksa.';
+      BK.pending = { d, name, sha:await sha256(txt), counts, preview, note, warn:!man || man.status !== 'COMPLETE' };
+      BK.msg = { k:BK.pending.warn ? 'warn' : 'ok', t:'Berkas dibaca. ' + note + ' Periksa pratinjau lalu ketik RESTORE untuk melanjutkan.' };
     }catch(e){ BK.pending = null; BK.msg = { k:'err', t:'File tidak valid: ' + (e && e.message) }; }
     settings.render();
   },
@@ -16505,7 +16555,7 @@ const backup = {
     }catch(e){ BK.msg = { k:'err', t:'Restore gagal: ' + (e && e.message) }; }
     BK.busy = false; settings.render();
   },
-  cancel(){ BK.pending = null; BK.msg = null; settings.render(); }
+  cancel(){ BK.pending = null; BK.enc = null; BK.msg = null; settings.render(); }
 };
 
 /* ---------- Auth opsional ---------- */
@@ -16578,15 +16628,24 @@ const API_STATUS = [
   ['Car API (lifeofcapo.github.io/car-api)', 'Belum diuji', 'Cakupan motor/Indonesia belum dibuktikan; tidak ada endpoint atau data fitment yang dikarang.'],
   ['Backend catman90/auto-parts-catalog (Symfony)', 'Pending keputusan/akses', 'Perlu README/runtime cocok di lingkungan dev yang diizinkan. RAPIDAPI_KEY hanya sebagai env rahasia server; tidak pernah di frontend.']
 ];
+function pvHtml(p){
+  let h = esc(p.note || '') + '<br>';
+  if(p.preview && p.preview.length){ const c = v => v == null ? '?' : v; h += '<div class="table-scroll"><table class="reftable"><thead><tr><th>Tabel</th><th>Berkas</th><th>Database</th><th>Ditambah</th><th>Diperbarui</th></tr></thead><tbody>' + p.preview.map(r => '<tr><td>' + esc(r.t) + '</td><td>' + r.file + '</td><td>' + c(r.db) + '</td><td>' + c(r.add) + '</td><td>' + c(r.upd) + '</td></tr>').join('') + '</tbody></table></div>'; }
+  else h += p.counts.map(esc).join(' · ');
+  return h;
+}
 const settings = {
   render(){
     const r = $('ac6SettingsRoot'); if(!r) return;
-    const bk = BK.last ? `<p class="hint">Backup terakhir: <code>${esc(BK.last.name)}</code> · ${BK.last.rows} baris · SHA-256 <code style="word-break:break-all;">${esc(BK.last.sha)}</code></p>` : '';
-    const pend = BK.pending ? `<div class="msg show warn" style="margin-top:8px;"><strong>${esc(BK.pending.name)}</strong> · SHA-256 <code style="word-break:break-all;">${esc(BK.pending.sha)}</code><br>${BK.pending.counts.map(esc).join(' · ')}<br>Restore memakai upsert menurut <code>id</code> (tidak menghapus data lain) dan otomatis mengunduh backup pengaman dulu.<div class="field" style="margin:8px 0 0;"><label for="bkConfirm">Ketik RESTORE untuk konfirmasi</label><input id="bkConfirm" autocomplete="off"></div><div class="row-actions" style="margin-top:6px;"><button type="button" class="primary" onclick="AC6.backup.restore()">Restore</button><button type="button" class="ghost" onclick="AC6.backup.cancel()">Batal</button></div></div>` : '';
+    let lastS = null; try{ lastS = JSON.parse(localStorage.getItem('ik_bk_last') || 'null'); }catch(_){}
+    const ageD = lastS && lastS.t ? Math.floor((Date.now() - lastS.t) / 864e5) : null, stC = lastS ? (lastS.status === 'COMPLETE' ? 'ok' : lastS.status === 'PARTIAL' ? 'warn' : 'danger') : 'muted';
+    const bk = `<p class="hint"><span class="status-pill ${stC}">${lastS ? esc(BKTXT[lastS.status] || lastS.status) : 'Belum ada backup dari perangkat ini'}</span>${lastS ? ' · ' + (ageD === 0 ? 'hari ini' : ageD + ' hari lalu') + ' · ' + lastS.rows + ' baris' + (lastS.enc ? ' · terenkripsi' : '') + (ageD >= 7 ? ' · <strong>sudah lebih dari 7 hari</strong>' : '') : ''}</p>` + (BK.last && BK.last.name ? `<p class="hint">Berkas terakhir: <code>${esc(BK.last.name)}</code> · SHA-256 <code style="word-break:break-all;">${esc(BK.last.sha)}</code></p>` : '');
+    const encBox = BK.enc ? `<div class="msg show warn" style="margin-top:8px;"><strong>${esc(BK.enc.name)}</strong> terenkripsi.<div class="field" style="margin:8px 0 0;"><label for="bkUnlock">Kata sandi</label><input id="bkUnlock" type="password" autocomplete="off"></div><div class="row-actions" style="margin-top:6px;"><button type="button" class="primary" onclick="AC6.backup.unlock()">Buka</button><button type="button" class="ghost" onclick="AC6.backup.cancel()">Batal</button></div></div>` : '';
+    const pend = BK.pending ? `<div class="msg show warn" style="margin-top:8px;"><strong>${esc(BK.pending.name)}</strong> · SHA-256 <code style="word-break:break-all;">${esc(BK.pending.sha)}</code><br>${pvHtml(BK.pending)}<br>Restore memakai upsert menurut <code>id</code> (tidak menghapus data lain) dan otomatis mengunduh backup pengaman dulu.<div class="field" style="margin:8px 0 0;"><label for="bkConfirm">Ketik RESTORE untuk konfirmasi</label><input id="bkConfirm" autocomplete="off"></div><div class="row-actions" style="margin-top:6px;"><button type="button" class="primary" onclick="AC6.backup.restore()">Restore</button><button type="button" class="ghost" onclick="AC6.backup.cancel()">Batal</button></div></div>` : '';
     r.innerHTML = `<div class="card"><div class="card-head"><h2>Backup, Restore &amp; Rollback</h2></div>
-      <p class="hint">Unduh salinan seluruh tabel sebagai JSON (dengan checksum SHA-256). Lakukan <strong>sebelum</strong> migrasi atau perbaikan data. Restore bersifat tambah/perbarui menurut id, tidak menghapus.</p>
+      <p class="hint">Unduh salinan seluruh tabel sebagai JSON (manifest dengan checksum SHA-256 per tabel dan status COMPLETE/PARTIAL/FAILED; bisa dienkripsi dengan kata sandi Anda). Lakukan <strong>sebelum</strong> migrasi atau perbaikan data. Restore bersifat tambah/perbarui menurut id, tidak menghapus.</p>
       ${BK.msg ? `<div class="msg show ${BK.msg.k}" style="margin-bottom:8px;">${esc(BK.msg.t)}</div>` : ''}
-      <div class="row-actions"><button type="button" class="primary" onclick="AC6.backup.run()" ${BK.busy ? 'disabled' : ''}>Download backup (JSON)</button><label class="ghost" style="cursor:pointer;display:inline-block;padding:8px 12px;border:1px solid var(--border,#ccc);border-radius:8px;">Pilih file restore<input type="file" accept="application/json,.json" style="display:none" onchange="AC6.backup.pick(this)"></label></div>${bk}${pend}</div>
+      <div class="row-actions"><button type="button" class="primary" onclick="AC6.backup.run()" ${BK.busy ? 'disabled' : ''}>Download backup (JSON)</button><span style="display:inline-flex;gap:6px;align-items:flex-end;flex-wrap:wrap;"><span class="field" style="margin:0;"><label for="bkPw">Kata sandi (min 8)</label><input id="bkPw" type="password" autocomplete="new-password"></span><button type="button" class="ghost" onclick="AC6.backup.runEnc()" ${BK.busy ? 'disabled' : ''}>Backup terenkripsi</button></span><label class="ghost" style="cursor:pointer;display:inline-block;padding:8px 12px;border:1px solid var(--border,#ccc);border-radius:8px;">Pilih file restore<input type="file" accept="application/json,.json" style="display:none" onchange="AC6.backup.pick(this)"></label></div>${bk}${encBox}${pend}</div>
     <div class="card" style="margin-top:12px;"><div class="card-head"><h2>Login (opsional)</h2><span class="status-pill ${BK.auth ? 'ok' : 'muted'}">${BK.auth ? esc(BK.auth) : 'Belum login'}</span></div>
       <p class="hint">Sesi dikelola Supabase Auth. Password tidak disimpan oleh aplikasi dan kolom dikosongkan setelah dikirim. Kunci <em>anon</em> memang publik; yang membatasi akses adalah kebijakan RLS — lihat kartu hardening di bawah.</p>
       ${BK.auth ? '<button type="button" class="ghost" onclick="AC6.auth.signOut()">Logout</button>' : '<div style="display:flex;gap:8px;flex-wrap:wrap;"><div class="field" style="margin:0;"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"></div><div class="field" style="margin:0;"><label for="authPass">Password</label><input id="authPass" type="password" autocomplete="current-password"></div><button type="button" class="primary" style="align-self:flex-end;" onclick="AC6.auth.signIn()">Login</button></div>'}</div>`;
@@ -16666,7 +16725,7 @@ if(REAL && window.supabase && typeof window.supabase.createClient === 'function'
   try{ window.supabase.createClient = nc; }catch(e){}
 }
 
-Object.assign(A, { apiStatus:API_STATUS, guide, backup, auth, settings, wrapClient, GUIDE, STRATEGIES, miToKm, inToMm, HARDEN_SQL, ROLLBACK_SQL, enrichRls, TABLES });
+Object.assign(A, { backupLast:() => BK.last, apiStatus:API_STATUS, guide, backup, auth, settings, wrapClient, GUIDE, STRATEGIES, miToKm, inToMm, HARDEN_SQL, ROLLBACK_SQL, enrichRls, TABLES });
 })();
 
 </script>
@@ -21072,7 +21131,7 @@ function resolve(){
 }
 function apply(user, p){
   const prev = ST.me;
-  if(p.legacy){ ST.legacy = true; ST.me = { user_id:user.id, email:user.email, full_name:(user.user_metadata && user.user_metadata.full_name) || '', role:'admin', status:'active', facilities:{} }; }
+  if(p.legacy){ /* Rev 81: gagal-tertutup. Tabel akun tidak ada: akses TIDAK diberikan (dulu semua akun dianggap admin). */ ST.legacy = false; ST.me = null; return lock('error', { k:'err', t:'Tabel akun (app_profile) tidak ditemukan di database, jadi akses ditolak demi keamanan. Jalankan migration_akun_admin.sql di Supabase SQL Editor, lalu muat ulang. Bila baru saja menjalankannya, tunggu semenit dan muat ulang.' }); }
   else {
     ST.legacy = false; const row = p.row;
     if(!row){ ST.me = null; clearProf(); return lock('noprofile'); }
@@ -21783,7 +21842,155 @@ document.addEventListener('scroll', req, { passive:true, capture:true }); window
 window.TOPBTN = { update:upd, _btn:function(){ return b; } };
 })();
 </script>
-<script id="verScript">window.ALTAIR_BUILD={version:'2.0',rev:79,date:'2026-11-28'};(function(){try{var b=window.ALTAIR_BUILD,e=document.getElementById('verBadge');if(!e)return;e.querySelector('.vb-ver').textContent='v'+b.version;e.querySelector('.vb-rev').textContent='Rev '+b.rev;var d=new Date(b.date+'T00:00:00'),t=isNaN(d)?b.date:d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});e.title='Altair Auto versi '+b.version+', revisi '+b.rev+' ('+t+')';}catch(_){}})();</script>
+<script id="auditScript">
+/* Altair Auto — Audit Trail (Rev 81). Menampilkan riwayat perubahan data (siapa, kapan, nilai lama dan baru) khusus admin.
+   Pencatatan dilakukan database lewat trigger (migration_rev81.sql); modul ini hanya MEMBACA audit_log. Tidak menulis, tidak menghapus. */
+(function(){
+'use strict';
+if(window.AUD) return;
+var esc = function(s){ s = String(s == null ? '' : s); return s.replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); };
+function g(n){ try{ return (new Function('return typeof ' + n + " !== 'undefined' ? " + n + ' : undefined'))(); }catch(_){ return undefined; } }
+function db(){ try{ return (typeof sb !== 'undefined') ? sb : null; }catch(_){ return null; } }
+var TAB = { kendaraan:'Kendaraan', work_order:'Work Order', job_card:'Job Card', inspection_session:'Inspeksi', cost_budget_item:'Biaya', installed_component:'Komponen terpasang', part_order_plan:'Rencana part', kuotasi:'Kuotasi', baseline:'Baseline', project:'Project' };
+var KEY = /km|odometer|biaya|jumlah|harga|total|cost/i;
+var ST = { rows:[], loaded:false, loading:false, missing:false, err:'', t:'', kid:'', only:false, q:'', at:0 };
+function fmt(v){ if(v == null) return '–'; if(typeof v === 'number') return v.toLocaleString('id-ID', { maximumFractionDigits:2 }); if(typeof v === 'object') return JSON.stringify(v); var s = String(v); return s.length > 60 ? s.slice(0, 60) + '…' : s; }
+function isAdmin(){ try{ var s = window.AG && window.AG.state; return !!(s && s.me && s.me.role === 'admin' && !s.legacy); }catch(_){ return false; } }
+function vname(id){ var v = (g('vehicles') || []).filter(function(x){ return String(x.id) === String(id); })[0]; return v ? [v.merk, v.model].filter(Boolean).join(' ') : ''; }
+function summary(r){
+  var p = r.perubahan || {}, ks = Object.keys(p), imp = false, parts = [];
+  if(r.aksi === 'UPDATE'){ ks.forEach(function(k){ var c = p[k] || {}; var hot = KEY.test(k); if(hot) imp = true; parts.push((hot ? '<strong>' : '') + esc(k) + ': ' + esc(fmt(c.lama)) + ' → ' + esc(fmt(c.baru)) + (hot ? '</strong>' : '')); }); }
+  else { var pick = ks.filter(function(k){ return KEY.test(k) || /nama|judul|nomor|uraian|merk|model/i.test(k); }).slice(0, 5); if(r.aksi === 'INSERT'){ pick.forEach(function(k){ if(KEY.test(k)) imp = true; }); } else imp = true; parts = pick.map(function(k){ return esc(k) + ' ' + esc(fmt(p[k])); }); if(!parts.length) parts = [ks.length + ' kolom']; parts.unshift(r.aksi === 'INSERT' ? 'Baru:' : 'Dihapus:'); }
+  return { html:parts.join(r.aksi === 'UPDATE' ? '<br>' : ' · '), imp:imp };
+}
+async function load(force){
+  var s = db(); if(!s || ST.loading) return; if(ST.loaded && !force && Date.now() - ST.at < 30000) return; ST.loading = true; ST.err = '';
+  try{ var r = await s.from('audit_log').select('*').order('created_at', { ascending:false }).limit(300);
+    if(r.error){ if(/42P01|PGRST205|does not exist|schema cache|Could not find the table/i.test(String((r.error.code || '') + ' ' + (r.error.message || '')))) { ST.missing = true; ST.rows = []; } else ST.err = r.error.message || 'galat'; }
+    else { ST.missing = false; ST.rows = r.data || []; }
+  }catch(e){ ST.err = (e && e.message) || 'galat'; }
+  ST.loaded = true; ST.loading = false; ST.at = Date.now(); render();
+}
+function filtered(){ var q = ST.q.trim().toLowerCase(); return ST.rows.filter(function(r){ if(ST.t && r.tabel !== ST.t) return false; if(ST.kid && String(r.kendaraan_id) !== ST.kid) return false; var sm = summary(r); if(ST.only && !sm.imp) return false; if(q && (String(r.aktor_email || '') + ' ' + sm.html + ' ' + (TAB[r.tabel] || r.tabel)).toLowerCase().indexOf(q) < 0) return false; return true; }); }
+function ensureCard(){
+  var pan = document.getElementById('panel-settings'), root = document.getElementById('ac6SettingsRoot'); if(!pan || !root) return null;
+  var c = document.getElementById('audCard'); if(c) return c;
+  c = document.createElement('div'); c.id = 'audCard'; c.className = 'card'; c.style.marginTop = '12px'; root.parentNode.insertBefore(c, root.nextSibling);
+  c.addEventListener('click', function(e){ var b = e.target.closest('[data-aud]'); if(!b) return; if(b.getAttribute('data-aud') === 'reload') load(true); });
+  c.addEventListener('change', function(e){ var t = e.target; if(t.id === 'audT') ST.t = t.value; else if(t.id === 'audV') ST.kid = t.value; else if(t.id === 'audO') ST.only = t.checked; else return; render(); });
+  c.addEventListener('input', function(e){ if(e.target.id === 'audQ'){ ST.q = e.target.value; var pos = e.target.selectionStart; render(); var q = document.getElementById('audQ'); if(q){ q.focus(); try{ q.setSelectionRange(pos, pos); }catch(_){} } } });
+  return c;
+}
+function render(){
+  var admin = isAdmin(), c = document.getElementById('audCard');
+  if(!admin){ if(c) c.hidden = true; return; }
+  c = ensureCard(); if(!c) return; c.hidden = false;
+  var head = '<div class="card-head"><h2>Audit Trail (khusus Admin)</h2><button type="button" class="ghost" data-aud="reload">Muat ulang</button></div>';
+  if(ST.missing){ c.innerHTML = head + '<p class="hint">Audit Trail belum aktif di database. Jalankan <code>migration_rev81.sql</code> di Supabase SQL Editor, lalu muat ulang. Sampai itu dijalankan, perubahan data belum dicatat.</p>'; return; }
+  if(ST.err){ c.innerHTML = head + '<p class="hint">Gagal memuat riwayat: ' + esc(ST.err) + '</p>'; return; }
+  if(!ST.loaded){ c.innerHTML = head + '<p class="hint">Memuat…</p>'; return; }
+  var rows = filtered(), vs = g('vehicles') || [];
+  var tabs = Object.keys(ST.rows.reduce(function(o, r){ o[r.tabel] = 1; return o; }, {})).sort();
+  c.innerHTML = head + '<p class="hint">Dicatat oleh database (tidak bisa diubah dari aplikasi): siapa, kapan, nilai lama dan baru. Menampilkan 300 perubahan terbaru. Nilai teks panjang dipotong.</p>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px">' +
+    '<div class="field" style="margin:0;min-width:140px"><label for="audT">Tabel</label><select id="audT"><option value="">Semua</option>' + tabs.map(function(t){ return '<option value="' + esc(t) + '"' + (ST.t === t ? ' selected' : '') + '>' + esc(TAB[t] || t) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="field" style="margin:0;min-width:140px"><label for="audV">Kendaraan</label><select id="audV"><option value="">Semua</option>' + vs.map(function(v){ return '<option value="' + esc(v.id) + '"' + (ST.kid === String(v.id) ? ' selected' : '') + '>' + esc([v.merk, v.model].filter(Boolean).join(' ')) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="field" style="margin:0;flex:1;min-width:140px"><label for="audQ">Cari</label><input id="audQ" value="' + esc(ST.q) + '" autocomplete="off"></div>' +
+    '<label style="display:flex;gap:6px;align-items:center;min-height:36px"><input type="checkbox" id="audO"' + (ST.only ? ' checked' : '') + '> Hanya odometer dan biaya</label></div>' +
+    (rows.length ? '<div class="table-scroll"><table class="reftable"><thead><tr><th>Waktu</th><th>Siapa</th><th>Data</th><th>Aksi</th><th>Perubahan</th></tr></thead><tbody>' + rows.slice(0, 100).map(function(r){ var sm = summary(r), d = new Date(r.created_at), vn = vname(r.kendaraan_id);
+      return '<tr><td>' + esc(isNaN(d) ? '' : d.toLocaleString('id-ID', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' })) + '</td><td>' + esc(r.aktor_email || (r.aktor ? 'pengguna' : 'sistem')) + '</td><td>' + esc(TAB[r.tabel] || r.tabel) + (vn ? '<br><span class="hint">' + esc(vn) + '</span>' : '') + '</td><td><span class="status-pill ' + (r.aksi === 'DELETE' ? 'danger' : r.aksi === 'INSERT' ? 'ok' : '') + '">' + esc(r.aksi) + '</span></td><td>' + sm.html + '</td></tr>'; }).join('') + '</tbody></table></div>' + (rows.length > 100 ? '<p class="hint">Menampilkan 100 dari ' + rows.length + ' hasil; persempit dengan filter.</p>' : '') : '<p class="hint">Tidak ada perubahan yang cocok dengan filter' + (ST.rows.length ? '' : ' (belum ada yang tercatat)') + '.</p>');
+}
+function tick(){ try{ if(g('currentPanel') !== 'settings') return; if(!isAdmin()){ render(); return; } ensureCard(); var cc = document.getElementById('audCard'); if(!ST.loaded) load(); else if(!cc || cc.hidden) render(); }catch(_){} }
+setInterval(tick, 2000);
+window.AUD = { load:load, render:render, summary:summary, _st:ST };
+})();
+</script>
+<script id="cleanupScript">
+/* Altair Auto — Instruksi Pembersihan Sistem Lain (Rev 82).
+   Database mencatat apa yang harus dihapus di Notion/Polaris One/aplikasi lain bila item dihapus, saklar sinkron dimatikan, atau koneksi dilepas (migration_rev82.sql).
+   Modul ini MEMBACA daftar itu, menampilkannya sebagai daftar periksa, dan membiarkan pemilik menandai Selesai/Abaikan. Tidak menghapus apa pun di sistem lain. */
+(function(){
+'use strict';
+if(window.CLN) return;
+var esc = function(s){ s = String(s == null ? '' : s); return s.replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); };
+function g(n){ try{ return (new Function('return typeof ' + n + " !== 'undefined' ? " + n + ' : undefined'))(); }catch(_){ return undefined; } }
+function db(){ try{ return (typeof sb !== 'undefined') ? sb : null; }catch(_){ return null; } }
+var SIS = { notion:'Notion', polaris_one:'Polaris One', altair_project:'Altair Project Management', tuntas:'Tuntas', lainnya:'Aplikasi lain' };
+var ALS = { dihapus:'Item dihapus', sinkron_dimatikan:'Sinkron dimatikan', koneksi_diputus:'Koneksi dilepas' };
+var ST = { rows:[], loaded:false, loading:false, missing:false, err:'', done:false, at:0, known:null, ign:null, busy:false, msg:'' };
+function me(){ try{ var s = window.AG && window.AG.state; return (s && s.me && (s.me.email || s.me.full_name)) || ''; }catch(_){ return ''; } }
+function authed(){ try{ var s = window.AG && window.AG.state; return !!(s && s.me && !s.legacy); }catch(_){ return false; } }
+function open(){ return ST.rows.filter(function(r){ return r.status === 'terbuka'; }); }
+function toast(t){ try{ if(typeof window.toast === 'function'){ window.toast(t); return; } }catch(_){} var d = document.getElementById('clnToast'); if(!d){ d = document.createElement('div'); d.id = 'clnToast'; d.setAttribute('role', 'status'); d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);max-width:420px;margin:0 auto;z-index:9999;background:#0b2447;color:#fff;border-radius:12px;padding:10px 14px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.25)'; document.body.appendChild(d); } d.textContent = t; d.hidden = false; clearTimeout(d._t); d._t = setTimeout(function(){ d.hidden = true; }, 6000); }
+async function load(force){
+  var s = db(); if(!s || ST.loading || !authed()) return; if(ST.loaded && !force && Date.now() - ST.at < 25000) return; ST.loading = true; ST.err = '';
+  try{ var r = await s.from('cleanup_task').select('*').order('created_at', { ascending:false }).limit(400);
+    if(r.error){ if(/42P01|PGRST205|does not exist|schema cache|Could not find the table/i.test(String((r.error.code || '') + ' ' + (r.error.message || '')))){ ST.missing = true; ST.rows = []; } else ST.err = r.error.message || 'galat'; }
+    else { ST.missing = false; ST.rows = r.data || []; var n = open().length; if(ST.known != null && n > ST.known){ toast((n - ST.known) + ' instruksi pembersihan baru: ada item yang perlu dihapus manual di Notion/Polaris One. Buka Settings › Polaris & Riwayat.'); } ST.known = n; }
+  }catch(e){ ST.err = (e && e.message) || 'galat'; }
+  ST.loaded = true; ST.loading = false; ST.at = Date.now(); render(); home();
+}
+async function setStatus(id, status){
+  var s = db(); if(!s || ST.busy) return; ST.busy = true;
+  try{ var r = await s.from('cleanup_task').update({ status:status, selesai_at:status === 'terbuka' ? null : new Date().toISOString(), selesai_oleh:status === 'terbuka' ? null : me() }).eq('id', id);
+    if(r.error) ST.msg = 'Gagal menyimpan: ' + (r.error.message || ''); else ST.msg = ''; }catch(e){ ST.msg = 'Gagal menyimpan: ' + ((e && e.message) || e); }
+  ST.busy = false; ST.ign = null; await load(true);
+}
+function copy(text){ try{ navigator.clipboard.writeText(text).then(function(){ toast('Instruksi disalin.'); }, function(){ toast('Gagal menyalin; blok teksnya lalu salin manual.'); }); }catch(_){ toast('Gagal menyalin; blok teksnya lalu salin manual.'); } }
+function line(r){ return '- [' + (SIS[r.sistem] || r.sistem) + '] ' + r.instruksi + (r.remote_url ? ' ' + r.remote_url : ''); }
+function item(r){
+  var done = r.status !== 'terbuka', when = r.selesai_at ? new Date(r.selesai_at).toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric' }) : '';
+  return '<div class="cln-it" data-id="' + esc(r.id) + '" style="border:1px solid var(--border);border-radius:10px;padding:10px;margin:6px 0;' + (done ? 'opacity:.7' : '') + '">' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><strong>' + esc(r.label || '(tanpa nama)') + '</strong><span class="status-pill ' + (r.alasan === 'dihapus' ? 'danger' : '') + '">' + esc(ALS[r.alasan] || r.alasan) + '</span>' + (done ? '<span class="status-pill ' + (r.status === 'selesai' ? 'ok' : 'muted') + '">' + (r.status === 'selesai' ? 'Selesai' : 'Diabaikan') + (when ? ' ' + esc(when) : '') + '</span>' : '') + '</div>' +
+    '<p style="margin:6px 0">' + esc(r.instruksi) + '</p>' +
+    '<div class="row-actions" style="display:flex;gap:6px;flex-wrap:wrap">' +
+    (r.remote_url ? '<a class="ghost" href="' + esc(r.remote_url) + '" target="_blank" rel="noopener" style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;text-decoration:none;color:var(--accent);font-weight:600;text-align:center">Buka tautan</a>' : '') +
+    '<button type="button" class="ghost" data-cln="copy">Salin instruksi</button>' +
+    (done ? '<button type="button" class="ghost" data-cln="reopen">Buka kembali</button>' : '<button type="button" class="primary" data-cln="done">Sudah saya hapus</button><button type="button" class="ghost" data-cln="ign">' + (ST.ign === r.id ? 'Yakin abaikan?' : 'Abaikan') + '</button>') +
+    '</div></div>';
+}
+function ensureCard(){
+  var pan = document.getElementById('panel-settings'), root = document.getElementById('ac6SettingsRoot'); if(!pan || !root) return null;
+  var c = document.getElementById('clnCard'); if(c) return c;
+  c = document.createElement('div'); c.id = 'clnCard'; c.className = 'card'; c.style.marginTop = '12px'; root.parentNode.insertBefore(c, root.nextSibling);
+  c.addEventListener('click', function(e){
+    var b = e.target.closest('[data-cln]'); if(!b) return; var a = b.getAttribute('data-cln'), it = b.closest('.cln-it'), id = it && it.getAttribute('data-id'), r = ST.rows.filter(function(x){ return x.id === id; })[0];
+    if(a === 'reload') load(true); else if(a === 'show'){ ST.done = !ST.done; render(); }
+    else if(a === 'copyall'){ var o = open(); copy('Daftar hapus manual di sistem lain (Altair Auto):\n' + o.map(line).join('\n')); }
+    else if(a === 'copy' && r) copy(line(r));
+    else if(a === 'done' && id) setStatus(id, 'selesai');
+    else if(a === 'reopen' && id) setStatus(id, 'terbuka');
+    else if(a === 'ign' && id){ if(ST.ign === id) setStatus(id, 'diabaikan'); else { ST.ign = id; render(); } }
+  });
+  return c;
+}
+function render(){
+  if(!authed()) return; var c = ensureCard(); if(!c) return;
+  var head = '<div class="card-head"><h2>Pembersihan Sistem Lain (Notion, Polaris One)</h2><button type="button" class="ghost" data-cln="reload">Muat ulang</button></div>';
+  if(ST.missing){ c.innerHTML = head + '<p class="hint">Fitur ini belum aktif di database. Jalankan <code>migration_rev82.sql</code> di Supabase SQL Editor, lalu muat ulang. Sampai itu dijalankan, item yang dihapus belum menghasilkan instruksi pembersihan.</p>'; return; }
+  if(ST.err){ c.innerHTML = head + '<p class="hint">Gagal memuat: ' + esc(ST.err) + '</p>'; return; }
+  if(!ST.loaded){ c.innerHTML = head + '<p class="hint">Memuat…</p>'; return; }
+  var o = open(), dn = ST.rows.filter(function(r){ return r.status !== 'terbuka'; }), by = {};
+  o.forEach(function(r){ (by[r.sistem] = by[r.sistem] || []).push(r); });
+  var h = head + '<p class="hint">Altair Auto tidak pernah menghapus data di sistem lain. Bila item dihapus di sini, saklar sinkron dimatikan, atau koneksi dilepas, sisanya di sistem lain muncul di daftar ini supaya Anda menghapusnya. Tandai <strong>Sudah saya hapus</strong> setelah selesai.</p>' + (ST.msg ? '<div class="msg show err" style="margin-bottom:8px">' + esc(ST.msg) + '</div>' : '');
+  h += '<p><span class="status-pill ' + (o.length ? 'danger' : 'ok') + '">' + (o.length ? o.length + ' perlu dihapus' : 'Tidak ada yang perlu dihapus') + '</span>' + (o.length ? ' <button type="button" class="ghost" data-cln="copyall">Salin semua</button>' : '') + '</p>';
+  Object.keys(by).forEach(function(k){ h += '<h3 style="margin:12px 0 4px;font-size:14px">' + esc(SIS[k] || k) + ' (' + by[k].length + ')</h3>' + by[k].map(item).join(''); });
+  if(dn.length) h += '<p style="margin-top:12px"><button type="button" class="ghost" data-cln="show">' + (ST.done ? 'Sembunyikan' : 'Tampilkan') + ' yang sudah selesai (' + dn.length + ')</button></p>' + (ST.done ? dn.slice(0, 100).map(item).join('') : '');
+  c.innerHTML = h;
+}
+function home(){
+  var p = document.getElementById('panel-home'); if(!p) return; var old = document.getElementById('clnHome'), o = open().length;
+  if(!authed() || !o){ if(old) old.remove(); return; }
+  if(!old){ old = document.createElement('div'); old.id = 'clnHome'; old.className = 'card'; old.style.borderLeft = '4px solid #c0392b'; var first = p.querySelector('.card'); if(first && first.parentNode) first.parentNode.insertBefore(old, first); else p.appendChild(old);
+    old.addEventListener('click', function(e){ if(!e.target.closest('[data-cln-go]')) return; try{ window.showPanel('settings'); if(window.NAVX) window.NAVX.select('settings', 3); }catch(_){} }); }
+  old.innerHTML = '<strong>' + o + ' item perlu dihapus manual di Notion / Polaris One.</strong> Altair Auto tidak menghapus data di sistem lain. <button type="button" class="ghost" data-cln-go="1">Buka daftar ›</button>';
+}
+function tick(){ try{ var cp = g('currentPanel'); if(!authed()) return; if(cp === 'settings'){ ensureCard(); if(!ST.loaded) load(); else { var c = document.getElementById('clnCard'); if(!c || !c.innerHTML) render(); load(false); } } else if(cp === 'home'){ load(false); home(); } else if(Date.now() - ST.at > 60000 && document.visibilityState === 'visible') load(false); }catch(_){} }
+setInterval(tick, 3000);
+window.CLN = { load:load, render:render, open:open, _st:ST };
+})();
+</script>
+<script id="verScript">window.ALTAIR_BUILD={version:'2.0',rev:82,date:'2026-11-29'};(function(){try{var b=window.ALTAIR_BUILD,e=document.getElementById('verBadge');if(!e)return;e.querySelector('.vb-ver').textContent='v'+b.version;e.querySelector('.vb-rev').textContent='Rev '+b.rev;var d=new Date(b.date+'T00:00:00'),t=isNaN(d)?b.date:d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});e.title='Altair Auto versi '+b.version+', revisi '+b.rev+' ('+t+')';}catch(_){}})();</script>
 <script>/* Rev 53: kalkulator biaya tetap vs variabel (Konsep > 7). Hanya hitung di layar, tidak menyimpan apa pun. */
 (function(){function n(v){return Number(String(v||'').replace(/\./g,'').replace(',','.').replace(/[^0-9.\-]/g,''))||0;}
 function f(x,d){return Number(x).toLocaleString('id-ID',{maximumFractionDigits:d==null?0:d});}
@@ -24931,7 +25138,7 @@ var DEFS = [
     { l:'Koneksi', m:/^(Connections|Polaris|#cxHub)/i },
     { l:'Cadangan & Akun', m:/Backup|Login|Akun|Pengguna|Admin|Persetujuan|Approval|Izin/i },
     { l:'Kesehatan', m:/Kesehatan/i },
-    { l:'Polaris & Riwayat', m:/Report to Polaris|Kejadian yang belum|Import service history/i },
+    { l:'Polaris & Riwayat', m:/Report to Polaris|Kejadian yang belum|Import service history|Pembersihan Sistem Lain/i },
     { l:'Aplikasi', m:/PWA|Tentang/i } ] },
   { key:'parts', panel:'#panel-parts', scopes:['#panel-parts', '#partsContent'], extra:['partsPoRoot', 'bomRoot'], tabs:[
     { l:'Umur Pakai', m:/Spare Part & Remaining Life|Part Purchase Source|Validasi Konsistensi|Tugas & Part Sendiri/i },
@@ -25189,8 +25396,9 @@ function bkBanner(){
   var go = $('#nvBkGo'); if(go) go.onclick = function(){ selectTab('settings', 1); };
 }
 function wrapBackup(){
-  var A = window.AC6; if(!A || !A.backup || A.backup.run.__nv) return; var o = A.backup.run;
-  var w = async function(){ var r = await o.apply(this, arguments); try{ var m = $('#ac6SettingsRoot .msg.err'); if(!m){ localStorage.setItem('ik_last_backup', String(Date.now())); } bkBanner(); }catch(_){} return r; }; w.__nv = 1; A.backup.run = w;
+  var A = window.AC6; if(!A || !A.backup) return;
+  ['run', 'runEnc'].forEach(function(k){ var o = A.backup[k]; if(!o || o.__nv) return;
+    var w = async function(){ var r = await o.apply(this, arguments); try{ var L = A.backupLast && A.backupLast(); if(L && L.status === 'COMPLETE' && L.at && Date.now() - L.at < 60000){ localStorage.setItem('ik_last_backup', String(Date.now())); } bkBanner(); }catch(_){} return r; }; w.__nv = 1; A.backup[k] = w; });
 }
 function setShow(name){ if(name === 'settings'){ bkBanner(); wrapBackup(); setTimeout(wrapBackup, 3000); } }
 
