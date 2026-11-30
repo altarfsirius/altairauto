@@ -7913,6 +7913,9 @@ Dimensi
             <tr><td class="mono">2026-10-28</td><td>Rev 10: layar iPhone tidak lagi memperbesar halaman sendiri saat mengetik (kolom isian berfont 16px di layar sentuh) dan kolom tanggal tidak melebihi lebar layar.</td></tr>
             <tr><td class="mono">2026-10-31</td><td>Rev 11: koneksi Tuntas / VEGA TEMPUS dipensiunkan (digantikan Polaris One); Task template Suzuki All New Ertiga bertambah 33 item dari buku servis Paket A&ndash;D dan tabel jadwal berkala 32 baris (bahasa Inggris, tanpa duplikat).</td></tr>
             <tr><td class="mono">2026-10-31</td><td>Rev 12: pilihan Work Type (jenis pekerjaan Task) dan kotak pencarian option box diubah ke bahasa Inggris (nilai data tidak berubah).</td></tr>
+            <tr><td class="mono">2026-11-30</td><td>Rev 85: Stok Part Pribadi &amp; Riwayat Harga (tab Parts &rsaquo; Stok &amp; Harga). Catat pembelian (harga, toko, tanggal), pemakaian mengurangi stok dengan biaya FIFO, koreksi dengan alasan, pembatalan tanpa hapus. Tren harga per Part Number dan perbandingan toko. Part Cost Job Card dapat diisi dari biaya FIFO hanya bila masih kosong. Tabel part_stock_log masuk cadangan; spec_register (Rev 83) yang sebelumnya belum ikut cadangan kini ikut. Perlu migration_rev85.sql.</td></tr>
+            <tr><td class="mono">2026-11-29</td><td>Rev 84: Pengali pemakaian berat (Severe Driving Multiplier) kini ikut mesin due date dan popup KPI. Tugas berbasis KM yang punya riwayat nyata atau Baseline jatuh tempo lebih cepat sesuai profil pemakaian (macet, jarak dekat, medan berat), dengan label Dipercepat karena pemakaian berat beserta faktor dan interval. Dapat dimatikan per kendaraan di kartu Pola pemakaian. Tanpa SQL baru.</td></tr>
+            <tr><td class="mono">2026-11-29</td><td>Rev 83: Registri Spesifikasi &amp; Part Wajib per kendaraan (kartu di tab Parts &rsaquo; Spesifikasi). Tiap slot (oli, filter, busi, kampas rem, ban, aki, belt, baterai EV) diisi dari buku manual/katalog/struk dengan referensi dokumen, diberi status Terverifikasi/Tercatat/Estimasi, dan dicocokkan dengan Installed Component. Versi lama tidak ditimpa. Tidak ada angka pabrikan yang diisi otomatis. Perlu menjalankan migration_rev83.sql.</td></tr>
             <tr><td class="mono">2026-11-29</td><td>Rev 82: Instruksi pembersihan sistem lain. Bila item dihapus, saklar sinkron Polaris One dimatikan, atau koneksi Notion/Polaris One dilepas, database mencatat apa yang harus dihapus manual (tautan halaman Notion, kode Polaris One/APM); daftar periksa di Settings dan pemberitahuan di Home. Altair Auto tidak menghapus apa pun di sistem lain. Butuh migration_rev82.sql.</td></tr><tr><td class="mono">2026-11-29</td><td>Rev 81: Audit Trail (siapa mengubah apa, kapan, nilai lama dan baru; dicatat trigger database, dibaca admin di Settings) dan fallback lama "login = admin" dimatikan (gagal-tertutup bila tabel akun tidak ada). Butuh migration_rev81.sql. Tampilan lain tidak berubah.</td></tr><tr><td class="mono">2026-11-29</td><td>Rev 80: Backup status COMPLETE/PARTIAL/FAILED, manifest checksum per tabel, pratinjau restore (ditambah/diperbarui), backup terenkripsi (AES-GCM) dengan kata sandi pemilik. Tampilan lain tidak berubah.</td></tr><tr><td class="mono">2026-11-28</td><td>Rev 79: tombol panah ke atas di tengah bawah layar (hanya ponsel/tablet sentuh, muncul setelah menggulir; tidak mengubah tampilan lain).</td></tr><tr><td class="mono">2026-11-28</td><td>Rev 78: Indeks Kesehatan Kendaraan (0–100, pengurang transparan, keyakinan data) dan deteksi umur part dini/berulang dari riwayat Work Order + Baseline, di Prediksi &amp; Kelaikan. Tampilan tidak berubah.</td></tr><tr><td class="mono">2026-11-28</td><td>Rev 77: Baselines: registri titik acuan per kendaraan (kartu Baselines di Plan Board, di bawah HAMMP) untuk perawatan terakhir, pengukuran kondisi, umur komponen, serta lead time dan biaya per km. Baseline perawatan dipakai mesin due date bila belum ada riwayat atau bila lebih baru; baseline pengukuran menggantikan median otomatis di Kesehatan Kelistrikan dan Suhu. Tidak pernah menimpa: versi lama ditandai diganti. Perlu menjalankan migration_rev77.sql sekali di Supabase. Tampilan lain tidak berubah.</td></tr>
             <tr><td class="mono">2026-11-28</td><td>Rev 76: Mesin due date: untuk item berbasis KM yang juga punya batas bulan OEM, tanggal jatuh tempo kini memakai yang lebih cepat antara proyeksi KM dan batas bulan (dihitung dari tanggal pekerjaan terakhir), dan popup Ikhtisar menandai pemicunya (KM atau waktu). Ambang Segera untuk motor menjadi 1.000 km, sama dengan mobil, sesuai dokumen arahan. Item tanpa riwayat tetap berlabel asumsi.</td></tr>
             <tr><td class="mono">2026-11-25</td><td>Rev 75: Empat kotak angka di Ikhtisar (Terlambat, Minggu ini, Segera, Work Order aktif) bisa diketuk dan membuka daftar rinci berisi nama pekerjaan, kendaraan, KM jatuh tempo, tanggal jatuh tempo, dan status. Daftar Work Order bisa diketuk untuk membuka Work Order. Tutup dengan tombol, ketuk latar, atau Esc. Tampilan lain tidak berubah.</td></tr>
@@ -15120,6 +15123,8 @@ const PROFILES = {
   berat:{ label:'Medan berat (debu, jalan rusak, tanjakan, beban, komersial)', hint:'Termasuk kondisi “severe usage” di buku manual pabrikan.' }
 };
 function declared(v){ return String((v && v.profil_pemakaian) || '').split(',').map(s => s.trim()).filter(k => PROFILES[k]); }
+/* Rev 84: token 'sev_off' di profil_pemakaian mematikan pengali pemakaian berat untuk kendaraan ini */
+function isSevOff(v){ return String((v && v.profil_pemakaian) || '').split(',').map(s => s.trim()).indexOf('sev_off') >= 0; }
 function detectAuto(vid){
   const v = rawVeh(vid), L = ledger(vid), R = rates(L), out = {};
   const motor = v && typeof catKeyOf === 'function' && catKeyOf(v) === 'motor';
@@ -15192,7 +15197,7 @@ function evaluate(vid){
   const L = ledger(vid), kmNow = L.last ? L.last.km : null, P = pace(vid), prof = effectiveProfile(vid);
   const cat = catKeyOf(v), today = new Date(); today.setHours(0, 0, 0, 0);
   const regDate = L.first ? L.first.date : (v.tahun ? new Date(v.tahun, 0, 1) : null);
-  const rows = [];
+  const rows = [], sevOff = isSevOff(v);
   getEffectiveMaintTemplates(v).forEach(tpl => {
     const cls = classOf(tpl), rule = cls ? RULES[cls] : null;
     let intKm = tpl.interval ? (tpl.interval[cat] != null ? tpl.interval[cat] : tpl.interval.lainnya) : null;
@@ -15200,9 +15205,9 @@ function evaluate(vid){
     if(!intKm && !intMo) return;
     if(cls === 'cvt' && /check/i.test(tpl.nama || '') && !tpl.intervalBulan) intMo = 12;
     let factor = 1; const why = [];
-    if(rule && rule.sev && intKm){ prof.flags.forEach(f => { if(rule.sev[f] && rule.sev[f] < factor){ factor = rule.sev[f]; } if(rule.sev[f]) why.push(PROFILES[f].label.replace(/&lt;/g, '<')); }); }
+    if(rule && rule.sev && intKm && !sevOff){ prof.flags.forEach(f => { if(rule.sev[f] && rule.sev[f] < factor){ factor = rule.sev[f]; } if(rule.sev[f]) why.push(PROFILES[f].label.replace(/&lt;/g, '<')); }); }
     let intKmEff = intKm ? Math.max(500, Math.round(intKm * factor / 100) * 100) : null;
-    if(tpl.sevOverride && prof.flags.some(f => f === 'pendek' || f === 'macet' || f === 'berat')){
+    if(tpl.sevOverride && !sevOff && prof.flags.some(f => f === 'pendek' || f === 'macet' || f === 'berat')){
       if(tpl.sevOverride.km && intKm){ intKmEff = tpl.sevOverride.km; factor = Math.round(intKmEff / intKm * 100) / 100; }
       if(tpl.sevOverride.months) intMo = tpl.sevOverride.months;
       why.push('Jadwal severe resmi (profil kendaraan)');
@@ -15307,6 +15312,7 @@ function profileCard(vid){
   return `<div class="card"><div class="card-head"><h2>Pola pemakaian</h2></div>
     <p class="hint">Pola ini menentukan apakah umur komponen lebih tepat dihitung dengan <strong>km</strong> atau <strong>tanggal</strong>, dan seberapa cepat interval dipersingkat. Pola yang terdeteksi otomatis ikut dihitung walau tidak dicentang.</p>
     ${chips}
+    <label style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;cursor:pointer;"><input type="checkbox" class="usg-sevoff" ${isSevOff(v) ? 'checked' : ''} style="margin-top:3px;"><span><strong>Matikan pengali pemakaian berat untuk kendaraan ini</strong><br><span class="hint">Interval servis memakai angka pabrikan tanpa dipercepat. Pola di atas tetap tersimpan.</span></span></label>
     <div class="row-actions"><button class="primary" onclick="USAGE.saveProfile()">Simpan pola pemakaian</button></div><div class="msg" id="usgProfMsg"></div></div>`;
 }
 function advice(vid){
@@ -15424,6 +15430,7 @@ function summary(){ /* ringkasan untuk panel lain */
 async function saveProfile(){
   const vid = curVid(), v = rawVeh(vid); if(!v) return;
   const picked = Array.prototype.slice.call(document.querySelectorAll('.usg-prof:checked')).map(x => x.value);
+  if(document.querySelector('.usg-sevoff:checked')) picked.push('sev_off');
   const val = picked.join(',') || null, box = $('usgProfMsg');
   try{
     await window.USAGE_ADAPTER.updateVehicle(vid, { profil_pemakaian:val });
@@ -15449,7 +15456,7 @@ function kmWarning(vid, km, dateYmd){
 }
 
 window.USAGE = {
-  render, summary, saveProfile, quick, kmWarning,
+  render, summary, saveProfile, quick, kmWarning, evaluate, isSevOff,
   pick(id){ setVid(id); render(); },
   toggleAll(on){ UI.showAll = !!on; render(); },
   editPn(id){ UI.editPn = id; render(); setTimeout(() => { const e = document.getElementById('usgpn_' + id); if(e) e.focus(); }, 30); },
@@ -16439,7 +16446,7 @@ function guideHtml(){
 const guide = { render(){ const r = $('mguideRoot'); if(r) r.innerHTML = guideHtml(); }, onShow(){ guide.render(); }, hz(k, v){ HZ[k] = Math.max(1, Number(v) || HZ[k]); try{ localStorage.setItem('ac6_horizon', JSON.stringify(HZ)); }catch(e){} guide.render(); } };
 
 /* ---------- Backup / Restore ---------- */
-const TABLES = ['kendaraan', 'work_order', 'job_card', 'project', 'project_item', 'part_library', 'part_order_plan', 'installed_component', 'maint_task_custom', 'inspection_session', 'inspection_item', 'cost_budget_item', 'defect_log', 'electrical_capacity', 'electrical_load_item', 'engineering_spec', 'fea_item', 'fmea_risk', 'governance_document', 'integration_link', 'integration_log', 'kaizen_item', 'manual_reference', 'monitoring_parameter', 'oem_document', 'parts_catalog_ref', 'pdca_cycle', 'pica_item', 'problem_case', 'purchase_appraisal', 'purchase_appraisal_item', 'rca_analysis', 'spec_sheet_attachment', 'spec_sheet_item', 'technical_record', 'tool', 'touring_event', 'workshop_resource', 'plan_setting', 'plan_schedule', 'plan_audit', 'baseline'];
+const TABLES = ['kendaraan', 'work_order', 'job_card', 'project', 'project_item', 'part_library', 'part_order_plan', 'installed_component', 'maint_task_custom', 'inspection_session', 'inspection_item', 'cost_budget_item', 'defect_log', 'electrical_capacity', 'electrical_load_item', 'engineering_spec', 'fea_item', 'fmea_risk', 'governance_document', 'integration_link', 'integration_log', 'kaizen_item', 'manual_reference', 'monitoring_parameter', 'oem_document', 'parts_catalog_ref', 'pdca_cycle', 'pica_item', 'problem_case', 'purchase_appraisal', 'purchase_appraisal_item', 'rca_analysis', 'spec_sheet_attachment', 'spec_sheet_item', 'technical_record', 'tool', 'touring_event', 'workshop_resource', 'plan_setting', 'plan_schedule', 'plan_audit', 'baseline', 'spec_register', 'part_stock_log'];
 const BK = { last:null, msg:null, busy:false, pending:null, auth:null };
 async function sha256(txt){ try{ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt)); return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join(''); }catch(e){ return 'tidak tersedia'; } }
 async function collect(){
@@ -21990,7 +21997,313 @@ setInterval(tick, 3000);
 window.CLN = { load:load, render:render, open:open, _st:ST };
 })();
 </script>
-<script id="verScript">window.ALTAIR_BUILD={version:'2.0',rev:82,date:'2026-11-29'};(function(){try{var b=window.ALTAIR_BUILD,e=document.getElementById('verBadge');if(!e)return;e.querySelector('.vb-ver').textContent='v'+b.version;e.querySelector('.vb-rev').textContent='Rev '+b.rev;var d=new Date(b.date+'T00:00:00'),t=isNaN(d)?b.date:d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});e.title='Altair Auto versi '+b.version+', revisi '+b.rev+' ('+t+')';}catch(_){}})();</script>
+<script id="specScript">
+/* Altair Auto — Registri Spesifikasi & Part Wajib (Rev 83). Per kendaraan: spesifikasi dan Part Number yang HARUS dipakai, dengan sumber dan status verifikasi,
+   dibandingkan dengan komponen yang tercatat terpasang. Nilai diisi pemilik dari buku manual/katalog/struk; aplikasi TIDAK mengisi angka pabrikan sendiri.
+   Tabel: spec_register (migration_rev83.sql). Versi lama tidak pernah ditimpa (diganti/dicabut). */
+(function(){
+'use strict';
+if(window.SPECREG) return;
+var esc = function(s){ s = String(s == null ? '' : s); return s.replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); };
+function g(n){ try{ return (new Function('return typeof ' + n + " !== 'undefined' ? " + n + ' : undefined'))(); }catch(_){ return undefined; } }
+function db(){ try{ return (typeof sb !== 'undefined') ? sb : null; }catch(_){ return null; } }
+var SRC = { buku_manual:'Buku manual', katalog_oem:'Katalog part OEM', struk:'Struk / nota', pengukuran_pemilik:'Pengukuran pemilik', estimasi:'Estimasi' };
+var VERIF = { buku_manual:'ok', katalog_oem:'ok', struk:'rec', pengukuran_pemilik:'rec', estimasi:'est' };
+var VTXT = { ok:'Terverifikasi', rec:'Tercatat', est:'Estimasi' };
+/* slot: [id, label, kelompok, butuhPN, regex pencocok komponen terpasang] */
+var COMMON = [
+  ['oli_mesin', 'Oli mesin (spesifikasi dan kapasitas)', 'Fluida', false, null], ['coolant', 'Cairan pendingin', 'Fluida', false, null], ['minyak_rem', 'Minyak rem', 'Fluida', false, null],
+  ['filter_oli', 'Filter oli', 'Filter', true, /filter.*oli|oil.*filter|strainer/i], ['filter_udara', 'Filter udara', 'Filter', true, /filter.*udara|air.*(filter|cleaner)/i],
+  ['busi', 'Busi', 'Pengapian', true, /busi|spark/i], ['kampas_rem_dep', 'Kampas rem depan', 'Rem', true, /kampas.*depan|brake.*pad.*front|front.*brake|pad.*depan/i], ['kampas_rem_bel', 'Kampas rem belakang', 'Rem', true, /kampas.*belakang|brake.*(pad|shoe).*rear|rear.*brake|pad.*belakang/i],
+  ['aki', 'Aki / baterai 12 V', 'Kelistrikan', true, /\baki\b|batter|accu/i]];
+var CLS = {
+  motor:{ nama:'Motor (ICE)', slots:[].concat(COMMON, [['oli_final', 'Oli gardan / final drive', 'Fluida', false, null], ['ban_dep', 'Ban depan (ukuran, tekanan)', 'Ban', true, /ban.*depan|tire.*front|front.*tire|tyre.*front/i], ['ban_bel', 'Ban belakang (ukuran, tekanan)', 'Ban', true, /ban.*belakang|tire.*rear|rear.*tire|tyre.*rear/i], ['vbelt', 'V-belt / belt CVT', 'Transmisi', true, /v-?belt|belt.*cvt|drive.*belt/i], ['roller', 'Roller CVT', 'Transmisi', true, /roller/i]]) },
+  mobil:{ nama:'Mobil (ICE)', slots:[].concat(COMMON, [['oli_trans', 'Oli transmisi', 'Fluida', false, null], ['filter_kabin', 'Filter kabin (AC)', 'Filter', true, /kabin|cabin|ac filter|filter ac/i], ['filter_bbm', 'Filter bahan bakar', 'Filter', true, /filter.*(bbm|bensin|fuel)|fuel.*filter/i], ['ban', 'Ban (ukuran, tekanan depan dan belakang)', 'Ban', true, /\bban\b|tire|tyre/i], ['belt', 'Belt aksesori', 'Transmisi', true, /belt/i], ['wiper', 'Wiper', 'Bodi', true, /wiper/i]]) },
+  listrik:{ nama:'Listrik (EV)', slots:[['baterai', 'Baterai traksi (tipe, tegangan, kapasitas)', 'Penggerak', true, /baterai.*traksi|battery.*pack|traction|battery pack/i], ['charger', 'Charger / port pengisian', 'Penggerak', true, /charger|charging/i], ['motor', 'Motor listrik', 'Penggerak', true, /motor.*(listrik|electric)|hub motor|electric motor/i], ['controller', 'Controller', 'Penggerak', true, /controller/i], ['minyak_rem', 'Minyak rem', 'Fluida', false, null], ['kampas_rem_dep', 'Kampas rem depan', 'Rem', true, /kampas.*depan|brake.*front|front.*brake|pad.*depan/i], ['kampas_rem_bel', 'Kampas rem belakang', 'Rem', true, /kampas.*belakang|brake.*rear|rear.*brake|pad.*belakang/i], ['ban_dep', 'Ban depan (ukuran, tekanan)', 'Ban', true, /ban.*depan|tire.*front|front.*tire/i], ['ban_bel', 'Ban belakang (ukuran, tekanan)', 'Ban', true, /ban.*belakang|tire.*rear|rear.*tire/i], ['aki', 'Aki / baterai 12 V (aksesori)', 'Kelistrikan', true, /\baki\b|12v|accu/i]] }
+};
+var ST = { rows:[], loaded:false, loading:false, missing:false, err:'', vid:null, edit:null, only:false, msg:'', msgT:'', busy:false, rev:null };
+function clsOf(v){ if(v && v.powertrain === 'listrik') return 'listrik'; var k = ''; try{ k = typeof catKeyOf === 'function' ? catKeyOf(v) : ''; }catch(_){} if(!k) k = String((v && v.kategori) || '').toLowerCase(); return k === 'motor' || k.indexOf('motor') >= 0 || k.indexOf('roda dua') >= 0 ? 'motor' : 'mobil'; }
+function slotsOf(v){ return CLS[clsOf(v)].slots.map(function(s){ return { id:s[0], label:s[1], grp:s[2], pn:s[3], re:s[4] }; }); }
+function active(vid, slot){ var a = ST.rows.filter(function(r){ return r.status === 'aktif' && r.kendaraan_id === vid && r.slot === slot; }); a.sort(function(x, y){ return new Date(y.created_at || 0) - new Date(x.created_at || 0); }); return a[0] || null; }
+function normPn(x){ return String(x == null ? '' : x).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function installed(v, s){ if(!s.re) return []; return (g('installedComponents') || []).filter(function(c){ return c.kendaraan_id === v.id && c.status !== 'diganti' && s.re.test([c.nama_komponen, c.kategori].join(' ')); }); }
+/* hasil banding: kode, teks */
+function compare(v, s, e){
+  var ins = installed(v, s);
+  if(!s.re) return { k:e ? 'info' : 'blank', t:e ? 'Cairan/spesifikasi: tidak dibandingkan dengan komponen' : 'Belum diisi' };
+  if(!e && !ins.length) return { k:'blank', t:'Belum diisi dan belum tercatat terpasang' };
+  if(!e) return { k:'noref', t:'Terpasang tercatat, belum ada acuan wajib' };
+  if(!ins.length) return { k:'warn', t:'Acuan ada, tetapi belum tercatat terpasang di Installed Component' };
+  var pn = normPn(e.part_number); if(!pn) return { k:'noref', t:'Terpasang tercatat; acuan tanpa Part Number' };
+  var hit = ins.some(function(c){ return normPn([c.nama_komponen, c.merk, c.spesifikasi, c.catatan].join(' ')).indexOf(pn) >= 0; });
+  return hit ? { k:'ok', t:'Cocok: Part Number terpasang sama dengan acuan' } : { k:'warn', t:'Perlu dicek: terpasang "' + ins.map(function(c){ return [c.nama_komponen, c.merk, c.spesifikasi].filter(Boolean).join(' '); }).join('; ').slice(0, 90) + '" tidak memuat ' + e.part_number };
+}
+function coverage(v){
+  var S = slotsOf(v), o = { total:S.length, filled:0, verified:0, ok:0, warn:0 };
+  S.forEach(function(s){ var e = active(v.id, s.id); if(e){ o.filled++; if(VERIF[e.sumber] === 'ok') o.verified++; } var c = compare(v, s, e); if(c.k === 'ok') o.ok++; if(c.k === 'warn') o.warn++; });
+  return o;
+}
+function isMissing(e){ var m = String((e && (e.message || e.code)) || ''); return /42P01|PGRST205|does not exist|schema cache/i.test(m) && /spec_register|relation|table/i.test(m); }
+async function load(force){
+  var s = db(); if(!s){ ST.loaded = false; return; } if(ST.loading){ if(force) ST.again = true; return; } if(ST.loaded && !force) return; ST.loading = true;
+  try{ var r = await s.from('spec_register').select('*').order('created_at', { ascending:false }); if(r.error){ if(isMissing(r.error)){ ST.missing = true; ST.rows = []; } else ST.err = r.error.message || 'Gagal memuat'; } else { ST.rows = r.data || []; ST.missing = false; ST.err = ''; } ST.loaded = true; }
+  catch(e){ ST.err = e.message || 'Gagal memuat'; }
+  ST.loading = false; if(ST.again){ ST.again = false; return load(true); } render();
+}
+function msg(t, k){ ST.msg = t; ST.msgT = k || ''; }
+function f(id){ var e = document.getElementById(id); return e ? e.value.trim() : ''; }
+function curVeh(){ var vs = g('vehicles') || []; return vs.filter(function(v){ return v.id === ST.vid; })[0] || vs[0] || null; }
+async function save(v, s){
+  var d = db(); if(!d){ msg('Hubungkan database dulu.', 'err'); return; } if(ST.missing){ msg('Tabel spec_register belum ada. Jalankan migration_rev83.sql di Supabase.', 'err'); return; }
+  var nilai = f('spc_nilai'), pn = f('spc_pn'), src = f('spc_src') || 'estimasi', ref = f('spc_ref'), cat = f('spc_cat');
+  if(!nilai && !pn){ msg('Isi nilai spesifikasi atau Part Number.', 'err'); return; }
+  if((src === 'buku_manual' || src === 'katalog_oem') && !ref){ msg('Sumber dokumen wajib diisi referensinya (judul dokumen dan halaman).', 'err'); return; }
+  var old = active(v.id, s.id), r = await d.from('spec_register').insert([{ kendaraan_id:v.id, slot:s.id, label:s.label, nilai:nilai || null, part_number:pn || null, sumber:src, referensi:ref || null, catatan:cat || null }]).select();
+  if(r.error){ msg('Gagal menyimpan: ' + (r.error.message || ''), 'err'); return; }
+  if(old && r.data && r.data[0]){ var u = await d.from('spec_register').update({ status:'diganti', diganti_oleh:r.data[0].id }).eq('id', old.id); if(u.error) msg('Tersimpan, tetapi versi lama belum ditandai diganti: ' + (u.error.message || ''), 'err'); else msg('Tersimpan. Versi sebelumnya tetap ada sebagai riwayat.', 'ok'); } else msg('Tersimpan.', 'ok');
+  ST.edit = null; await load(true);
+}
+async function revoke(v, s){
+  var d = db(), old = active(v.id, s.id); if(!d || !old) return; var u = await d.from('spec_register').update({ status:'dicabut' }).eq('id', old.id);
+  if(u.error) msg('Gagal mencabut: ' + (u.error.message || ''), 'err'); else msg('Acuan dicabut. Riwayat tetap tersimpan.', 'ok'); ST.edit = null; await load(true);
+}
+var CSS = '#spcCard .sp-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}#spcCard .sp-form{border:1px solid var(--border);border-radius:10px;padding:10px;margin:8px 0;background:var(--surface-2,transparent)}#spcCard .sp-form .field{margin:0 0 8px}#spcCard .sp-cov{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}';
+function css(){ if(document.getElementById('spcStyle')) return; var s = document.createElement('style'); s.id = 'spcStyle'; s.textContent = CSS; document.head.appendChild(s); }
+function pill(k, t){ var c = k === 'ok' ? 'ok' : k === 'warn' ? 'danger' : k === 'est' ? '' : 'muted'; return '<span class="status-pill ' + c + '">' + esc(t) + '</span>'; }
+function form(v, s, e){
+  var o = '<div class="sp-form" data-slot="' + esc(s.id) + '"><strong>' + esc(s.label) + '</strong>' +
+    '<div class="field"><label for="spc_nilai">Nilai spesifikasi' + (s.pn ? ' (ukuran/tipe/tekanan)' : '') + '</label><input id="spc_nilai" value="' + esc(e && e.nilai || '') + '" autocomplete="off"></div>' +
+    (s.pn ? '<div class="field"><label for="spc_pn">Part Number wajib</label><input id="spc_pn" value="' + esc(e && e.part_number || '') + '" autocomplete="off"></div>' : '<input type="hidden" id="spc_pn" value="">') +
+    '<div class="field"><label for="spc_src">Sumber</label><select id="spc_src">' + Object.keys(SRC).map(function(k){ return '<option value="' + k + '"' + ((e ? e.sumber : 'estimasi') === k ? ' selected' : '') + '>' + SRC[k] + '</option>'; }).join('') + '</select></div>' +
+    '<div class="field"><label for="spc_ref">Referensi dokumen (judul dan halaman; wajib untuk Buku manual / Katalog)</label><input id="spc_ref" value="' + esc(e && e.referensi || '') + '" autocomplete="off"></div>' +
+    '<div class="field"><label for="spc_cat">Catatan</label><input id="spc_cat" value="' + esc(e && e.catatan || '') + '" autocomplete="off" placeholder="opsional"></div>' +
+    '<div class="row-actions" style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="primary" data-spc="save">Simpan</button><button type="button" class="ghost" data-spc="cancel">Batal</button>' + (e ? '<button type="button" class="ghost" data-spc="revoke">Cabut acuan</button>' : '') + '</div></div>';
+  return o;
+}
+function html(){
+  var v = curVeh(); if(!v) return '<div class="card-head"><h2>Registri Spesifikasi &amp; Part Wajib</h2></div><p class="hint">Belum ada kendaraan.</p>'; ST.vid = v.id; var vs = g('vehicles') || [];
+  var cov = coverage(v), S = slotsOf(v);
+  var h = '<div class="card-head"><h2>Registri Spesifikasi &amp; Part Wajib</h2></div><p class="hint">Spesifikasi dan Part Number yang harus dipakai tiap kendaraan, dengan sumber dan status verifikasi, dibandingkan dengan komponen yang tercatat terpasang. Aplikasi tidak mengisi angka pabrikan; isi dari buku manual atau katalog. Nilai tanpa dokumen diberi label Estimasi. Versi lama tidak pernah ditimpa.</p>';
+  if(ST.missing) return h + '<p class="hint">Tabel <code>spec_register</code> belum ada. Jalankan <code>migration_rev83.sql</code> di Supabase SQL Editor, lalu muat ulang.</p>';
+  if(ST.err) return h + '<p class="hint">Gagal memuat: ' + esc(ST.err) + '</p>';
+  if(!ST.loaded) return h + '<p class="hint">Memuat…</p>';
+  h += (ST.msg ? '<div class="msg show ' + (ST.msgT === 'err' ? 'err' : 'ok') + '" style="margin-bottom:8px">' + esc(ST.msg) + '</div>' : '');
+  h += '<div class="sp-bar"><div class="field" style="margin:0"><label for="spcVeh">Kendaraan</label><select id="spcVeh">' + vs.map(function(x){ return '<option value="' + esc(x.id) + '"' + (x.id === v.id ? ' selected' : '') + '>' + esc([x.merk, x.model, x.tahun].filter(Boolean).join(' ')) + '</option>'; }).join('') + '</select></div>' +
+    '<label style="display:flex;gap:6px;align-items:center;min-height:36px"><input type="checkbox" id="spcOnly"' + (ST.only ? ' checked' : '') + '> Hanya yang belum terverifikasi atau perlu dicek</label><button type="button" class="ghost" data-spc="copy">Salin ringkasan audit</button></div>';
+  h += '<div class="sp-cov"><span class="status-pill ' + (cov.verified === cov.total ? 'ok' : '') + '">' + cov.verified + ' dari ' + cov.total + ' terverifikasi dokumen</span><span class="status-pill muted">' + cov.filled + ' terisi</span>' + (cov.ok ? '<span class="status-pill ok">' + cov.ok + ' cocok dengan terpasang</span>' : '') + (cov.warn ? '<span class="status-pill danger">' + cov.warn + ' perlu dicek</span>' : '') + '</div>';
+  var rows = S.filter(function(s){ if(!ST.only) return true; var e = active(v.id, s.id), c = compare(v, s, e); return !e || VERIF[e.sumber] !== 'ok' || c.k === 'warn'; });
+  h += '<div class="table-scroll"><table class="reftable"><thead><tr><th>Slot</th><th>Nilai / Part Number wajib</th><th>Sumber</th><th>Terpasang</th><th></th></tr></thead><tbody>' + rows.map(function(s){
+    var e = active(v.id, s.id), c = compare(v, s, e), vk = e ? VERIF[e.sumber] : null;
+    var r = '<tr><td><strong>' + esc(s.label) + '</strong><br><span class="hint">' + esc(s.grp) + '</span></td><td>' + (e ? esc(e.nilai || '–') + (e.part_number ? '<br><span class="mono">' + esc(e.part_number) + '</span>' : '') : '<span class="hint">Belum diisi</span>') + '</td><td>' + (e ? pill(vk, VTXT[vk]) + '<br><span class="hint">' + esc(SRC[e.sumber] || e.sumber) + (e.referensi ? ' · ' + esc(e.referensi) : '') + '</span>' : '–') + '</td><td>' + pill(c.k === 'warn' ? 'warn' : c.k === 'ok' ? 'ok' : 'muted', c.t) + '</td><td><button type="button" class="ghost" data-spc="edit" data-slot="' + esc(s.id) + '">' + (e ? 'Ubah' : 'Isi') + '</button></td></tr>';
+    if(ST.edit === s.id) r += '<tr><td colspan="5">' + form(v, s, e) + '</td></tr>';
+    return r; }).join('') + '</tbody></table></div>';
+  return h;
+}
+function summaryText(v){
+  var S = slotsOf(v), L = ['Registri spesifikasi dan part wajib: ' + [v.merk, v.model, v.tahun].filter(Boolean).join(' ')];
+  S.forEach(function(s){ var e = active(v.id, s.id), c = compare(v, s, e), vk = e ? VTXT[VERIF[e.sumber]] : 'Belum diisi'; L.push('- ' + s.label + ': ' + (e ? [e.nilai, e.part_number].filter(Boolean).join(' / ') : '(kosong)') + ' [' + vk + (e && e.referensi ? ', ' + e.referensi : '') + '] · terpasang: ' + c.t); });
+  return L.join('\n');
+}
+function ensureCard(){
+  var pc = document.getElementById('partsContent') || document.getElementById('panel-parts'); if(!pc) return null; var c = document.getElementById('spcCard'); if(c) return c;
+  css(); c = document.createElement('div'); c.id = 'spcCard'; c.className = 'card'; c.style.marginTop = '12px'; if(pc.id === 'partsContent' && pc.parentNode) pc.parentNode.insertBefore(c, pc.nextSibling); else pc.appendChild(c);
+  c.addEventListener('change', function(e){ var t = e.target; if(t.id === 'spcVeh'){ ST.vid = t.value; ST.edit = null; render(); } else if(t.id === 'spcOnly'){ ST.only = t.checked; render(); } });
+  c.addEventListener('click', async function(e){
+    var b = e.target.closest('[data-spc]'); if(!b || ST.busy) return; var a = b.getAttribute('data-spc'), v = curVeh(); if(!v) return;
+    if(a === 'edit'){ ST.edit = ST.edit === b.getAttribute('data-slot') ? null : b.getAttribute('data-slot'); ST.msg = ''; render(); return; }
+    if(a === 'cancel'){ ST.edit = null; render(); return; }
+    if(a === 'copy'){ try{ navigator.clipboard.writeText(summaryText(v)).then(function(){ msg('Ringkasan audit disalin.', 'ok'); render(); }, function(){ msg('Gagal menyalin.', 'err'); render(); }); }catch(_){ msg('Gagal menyalin.', 'err'); render(); } return; }
+    var s = slotsOf(v).filter(function(x){ return x.id === ST.edit; })[0]; if(!s) return;
+    ST.busy = true; try{ if(a === 'save') await save(v, s); else if(a === 'revoke') await revoke(v, s); }catch(err){ msg('Terjadi kesalahan: ' + (err.message || err), 'err'); } ST.busy = false; var keep = ST.msgT === 'err' ? snap(c) : null; render(); if(keep) restore(c, keep);
+  });
+  return c;
+}
+function snap(c){ var o = {}; Array.prototype.forEach.call(c.querySelectorAll('[id^="spc_"]'), function(e){ o[e.id] = e.value; }); return o; }
+function restore(c, o){ Object.keys(o).forEach(function(k){ var e = c.querySelector('#' + k); if(e) e.value = o[k]; }); }
+function render(){ var c = ensureCard(); if(!c) return; try{ var fo = document.activeElement && c.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName) && document.activeElement.id; if(fo && /^spc_/.test(fo)) return; c.innerHTML = html(); }catch(e){ c.innerHTML = '<p class="hint">Registri belum dapat ditampilkan: ' + esc(e && e.message) + '</p>'; } }
+function tick(){ try{ if(g('currentPanel') !== 'parts' || !db()) return; ensureCard(); if(!ST.loaded) load(); else { var c = document.getElementById('spcCard'); if(c && !c.innerHTML) render(); } }catch(_){} }
+setInterval(tick, 2500);
+window.SPECREG = { active:active, rows:function(){ return ST.rows; }, load:load, render:render, coverage:coverage, slots:slotsOf, compare:compare, summaryText:summaryText, clsOf:clsOf, _st:ST };
+})();
+
+</script>
+<script id="pskScript">
+/* Altair Auto — Stok Part Pribadi & Riwayat Harga (Rev 85). Buku besar gerak stok (part_stock_log, migration_rev85.sql):
+   beli (+, wajib harga), pakai (-), koreksi (+/-, wajib alasan). Stok = jumlah gerak aktif. Biaya pakai dihitung FIFO dari harga beli.
+   Baris tidak pernah dihapus; salah catat dibatalkan (status dibatalkan). Tidak mengubah Work Order; mengisi Part Cost Job Card hanya bila kosong dan atas pilihan pemilik. */
+(function(){
+'use strict';
+if(window.PSTOCK) return;
+var esc = function(s){ s = String(s == null ? '' : s); return s.replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); };
+function g(n){ try{ return (new Function('return typeof ' + n + " !== 'undefined' ? " + n + ' : undefined'))(); }catch(_){ return undefined; } }
+function db(){ try{ return (typeof sb !== 'undefined') ? sb : null; }catch(_){ return null; } }
+var ST = { rows:[], loaded:false, loading:false, missing:false, err:'', form:null, pkey:null, msg:'', msgT:'', busy:false };
+function normPn(x){ return String(x == null ? '' : x).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function keyOf(r){ var p = normPn(r.part_number); return p ? 'P:' + p : 'N:' + String(r.nama || '').trim().toLowerCase(); }
+function num(x){ var n = Number(x); return isFinite(n) ? n : 0; }
+function rp(n){ return n == null ? '–' : 'Rp ' + Math.round(n).toLocaleString('id-ID'); }
+function qf(n){ return (Math.round(n * 100) / 100).toLocaleString('id-ID'); }
+function today(){ return new Date().toISOString().slice(0, 10); }
+function actRows(){ return ST.rows.filter(function(r){ return r.status !== 'dibatalkan'; }); }
+function sorted(rs){ return rs.slice().sort(function(a, b){ return String(a.tanggal).localeCompare(String(b.tanggal)) || String(a.created_at || '').localeCompare(String(b.created_at || '')); }); }
+/* FIFO: lot dari beli (harga) dan koreksi positif (tanpa harga); pakai/koreksi negatif mengambil dari lot tertua */
+function fifo(rows){
+  var lots = [], deficit = 0, qty = 0;
+  sorted(rows).forEach(function(r){ var q = num(r.qty); qty += q;
+    if(q > 0){ lots.push({ q:q, p:r.jenis === 'beli' && r.harga_satuan != null ? num(r.harga_satuan) : null }); }
+    else { var need = -q; while(need > 1e-9 && lots.length){ var l = lots[0], t = Math.min(l.q, need); l.q -= t; need -= t; if(l.q <= 1e-9) lots.shift(); } if(need > 1e-9) deficit += need; } });
+  var val = 0, unp = 0; lots.forEach(function(l){ if(l.p == null) unp += l.q; else val += l.q * l.p; });
+  return { qty:qty, lots:lots, value:val, unpriced:unp, deficit:deficit };
+}
+function groups(){
+  var m = {}; actRows().forEach(function(r){ var k = keyOf(r); (m[k] = m[k] || { key:k, rows:[] }).rows.push(r); });
+  return Object.keys(m).map(function(k){ var G = m[k], last = sorted(G.rows).slice().reverse()[0], f = fifo(G.rows), buys = sorted(G.rows.filter(function(r){ return r.jenis === 'beli'; }));
+    var named = G.rows.filter(function(r){ return r.nama; }).slice(-1)[0] || last, pn = (G.rows.filter(function(r){ return r.part_number; }).slice(-1)[0] || {}).part_number || '';
+    return { key:k, nama:named.nama, pn:pn, merk:named.merk || '', satuan:named.satuan || 'pcs', rows:G.rows, f:f, stok:f.qty, buys:buys, lastPrice:buys.length ? num(buys[buys.length - 1].harga_satuan) : null }; })
+    .sort(function(a, b){ return String(a.nama).localeCompare(String(b.nama)); });
+}
+function groupOf(key){ return groups().filter(function(x){ return x.key === key; })[0] || null; }
+/* biaya FIFO untuk memakai q satuan dari stok saat ini */
+function costFor(key, q){
+  var G = groupOf(key); if(!G) return { cost:0, unpriced:q, enough:false, stok:0 };
+  var lots = G.f.lots.map(function(l){ return { q:l.q, p:l.p }; }), need = q, cost = 0, unp = 0;
+  while(need > 1e-9 && lots.length){ var l = lots[0], t = Math.min(l.q, need); if(l.p == null) unp += t; else cost += t * l.p; l.q -= t; need -= t; if(l.q <= 1e-9) lots.shift(); }
+  return { cost:cost, unpriced:unp, enough:need <= 1e-9, stok:G.stok };
+}
+function prices(key){
+  var G = groupOf(key); if(!G) return null; var b = G.buys, byToko = {};
+  b.forEach(function(r){ var t = (r.toko || '').trim() || '(tanpa toko)'; var o = byToko[t] = byToko[t] || { toko:t, n:0, qty:0, sum:0, min:Infinity, last:null, lastDate:'' }; var p = num(r.harga_satuan), q = num(r.qty); o.n++; o.qty += q; o.sum += p * q; if(p < o.min) o.min = p; if(String(r.tanggal) >= o.lastDate){ o.lastDate = String(r.tanggal); o.last = p; } });
+  var toko = Object.keys(byToko).map(function(k){ var o = byToko[k]; return { toko:o.toko, n:o.n, avg:o.qty ? o.sum / o.qty : null, min:o.min, last:o.last }; }).sort(function(a, b){ return a.last - b.last; });
+  var ch = null; if(b.length >= 2){ var a = num(b[b.length - 2].harga_satuan), z = num(b[b.length - 1].harga_satuan); ch = a ? Math.round((z - a) / a * 1000) / 10 : null; }
+  return { buys:b, toko:toko, change:ch, min:b.length ? Math.min.apply(null, b.map(function(r){ return num(r.harga_satuan); })) : null, max:b.length ? Math.max.apply(null, b.map(function(r){ return num(r.harga_satuan); })) : null };
+}
+function isMissing(e){ var m = String((e && (e.message || e.code)) || ''); return /42P01|PGRST205|does not exist|schema cache/i.test(m) && /part_stock_log|relation|table/i.test(m); }
+async function load(force){
+  var s = db(); if(!s){ ST.loaded = false; return; } if(ST.loading){ if(force) ST.again = true; return; } if(ST.loaded && !force) return; ST.loading = true;
+  try{ var r = await s.from('part_stock_log').select('*').order('created_at', { ascending:false }); if(r.error){ if(isMissing(r.error)){ ST.missing = true; ST.rows = []; } else ST.err = r.error.message || 'Gagal memuat'; } else { ST.rows = r.data || []; ST.missing = false; ST.err = ''; } ST.loaded = true; }
+  catch(e){ ST.err = e.message || 'Gagal memuat'; }
+  ST.loading = false; if(ST.again){ ST.again = false; return load(true); } render();
+}
+function msg(t, k){ ST.msg = t; ST.msgT = k || ''; }
+function f(id){ var e = document.getElementById(id); return e ? e.value.trim() : ''; }
+function nf(id){ var v = f(id).replace(/\s/g, ''); if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(v)) v = v.replace(/\./g, '').replace(',', '.'); else v = v.replace(',', '.'); var n = Number(v); return v !== '' && isFinite(n) ? n : null; }
+async function insertRow(o){ var d = db(); if(!d) return { error:{ message:'Hubungkan database dulu.' } }; if(ST.missing) return { error:{ message:'Tabel part_stock_log belum ada. Jalankan migration_rev85.sql di Supabase.' } }; return d.from('part_stock_log').insert([o]).select(); }
+async function saveBuy(){
+  var nama = f('psk_nama'), pn = f('psk_pn'), q = nf('psk_qty'), h = nf('psk_harga');
+  if(!nama){ msg('Isi nama part.', 'err'); return; } if(q == null || q <= 0){ msg('Jumlah beli harus lebih dari 0.', 'err'); return; } if(h == null || h < 0){ msg('Isi harga per satuan (0 atau lebih).', 'err'); return; }
+  var r = await insertRow({ part_number:pn || null, nama:nama, merk:f('psk_merk') || null, jenis:'beli', qty:q, satuan:f('psk_sat') || 'pcs', harga_satuan:h, toko:f('psk_toko') || null, tanggal:f('psk_tgl') || today(), kendaraan_id:f('psk_veh') || null, catatan:f('psk_cat') || null });
+  if(r.error){ msg('Gagal menyimpan: ' + (r.error.message || ''), 'err'); return; } msg('Pembelian tercatat. Harga masuk riwayat.', 'ok'); ST.form = null; await load(true);
+}
+async function saveUse(key){
+  var G = groupOf(key); if(!G) return; var q = nf('psk_qty'); if(q == null || q <= 0){ msg('Jumlah pakai harus lebih dari 0.', 'err'); return; }
+  var c = costFor(key, q); if(!c.enough){ msg('Stok tidak cukup. Stok ' + qf(G.stok) + ' ' + G.satuan + ', diminta ' + qf(q) + '.', 'err'); return; }
+  var jcId = f('psk_jc') || null, fill = !!(document.getElementById('psk_fill') && document.getElementById('psk_fill').checked);
+  var unit = c.unpriced > 0 ? null : (q ? c.cost / q : 0);
+  var jc = jcId ? (g('jobCards') || []).filter(function(x){ return x.id === jcId; })[0] : null;
+  var r = await insertRow({ part_number:G.pn || null, nama:G.nama, merk:G.merk || null, jenis:'pakai', qty:-q, satuan:G.satuan, harga_satuan:unit == null ? null : Math.round(unit * 100) / 100, tanggal:f('psk_tgl') || today(), kendaraan_id:f('psk_veh') || null, job_card_id:jcId, work_order_id:jc ? jc.work_order_id || null : null, catatan:f('psk_cat') || null });
+  if(r.error){ msg('Gagal menyimpan: ' + (r.error.message || ''), 'err'); return; }
+  var note = 'Pemakaian tercatat, stok berkurang. Biaya FIFO ' + rp(c.cost) + (c.unpriced > 0 ? ' (sebagian ' + qf(c.unpriced) + ' satuan tanpa harga beli)' : '') + '.';
+  if(fill){
+    if(!jc) note += ' Part Cost Job Card tidak diisi: job card belum dipilih.';
+    else if(c.unpriced > 0) note += ' Part Cost Job Card tidak diisi karena sebagian stok tanpa harga beli.';
+    else if(num(jc.biaya_part) > 0) note += ' Part Cost Job Card sudah terisi (' + rp(num(jc.biaya_part)) + '), tidak diubah.';
+    else { var u = await db().from('job_card').update({ biaya_part:Math.round(c.cost) }).eq('id', jcId); if(u.error) note += ' Part Cost Job Card gagal diisi: ' + (u.error.message || ''); else { jc.biaya_part = Math.round(c.cost); note += ' Part Cost Job Card diisi ' + rp(c.cost) + '.'; } }
+  }
+  msg(note, 'ok'); ST.form = null; await load(true);
+}
+async function saveAdj(key){
+  var G = groupOf(key); if(!G) return; var q = nf('psk_qty'), why = f('psk_cat'); if(q == null || q === 0){ msg('Isi selisih jumlah (boleh negatif), tidak boleh 0.', 'err'); return; } if(!why){ msg('Alasan koreksi wajib diisi.', 'err'); return; }
+  if(G.stok + q < -1e-9){ msg('Koreksi membuat stok negatif (stok ' + qf(G.stok) + ').', 'err'); return; }
+  var r = await insertRow({ part_number:G.pn || null, nama:G.nama, merk:G.merk || null, jenis:'koreksi', qty:q, satuan:G.satuan, tanggal:f('psk_tgl') || today(), catatan:why });
+  if(r.error){ msg('Gagal menyimpan: ' + (r.error.message || ''), 'err'); return; } msg('Koreksi tercatat.', 'ok'); ST.form = null; await load(true);
+}
+async function cancelRow(id){
+  var d = db(), row = ST.rows.filter(function(r){ return r.id === id; })[0]; if(!d || !row || row.status === 'dibatalkan') return;
+  var G = groupOf(keyOf(row)); if(G && G.stok - num(row.qty) < -1e-9){ msg('Tidak bisa dibatalkan: stok akan negatif. Batalkan pemakaian yang mengambil dari pembelian ini lebih dulu.', 'err'); return; }
+  var u = await d.from('part_stock_log').update({ status:'dibatalkan' }).eq('id', id);
+  if(u.error) msg('Gagal membatalkan: ' + (u.error.message || ''), 'err'); else msg('Gerak dibatalkan (tetap tampak di riwayat).' + (row.jenis === 'pakai' && row.job_card_id ? ' Part Cost Job Card yang pernah diisi tidak diubah otomatis.' : ''), 'ok'); await load(true);
+}
+var CSS = '#pskCard .sp-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}#pskCard .sp-form{border:1px solid var(--border);border-radius:10px;padding:10px;margin:8px 0}#pskCard .sp-form .field{margin:0 0 8px}#pskCard .psk-chart{max-width:100%;height:auto}';
+function css(){ if(document.getElementById('pskStyle')) return; var s = document.createElement('style'); s.id = 'pskStyle'; s.textContent = CSS; document.head.appendChild(s); }
+function fld(id, label, val, ph, type){ return '<div class="field"><label for="' + id + '">' + label + '</label><input id="' + id + '" value="' + esc(val || '') + '" autocomplete="off"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + (type ? ' type="' + type + '"' : '') + '></div>'; }
+function vehSel(){ var vs = g('vehicles') || []; return '<div class="field"><label for="psk_veh">Kendaraan (opsional)</label><select id="psk_veh"><option value="">–</option>' + vs.map(function(v){ return '<option value="' + esc(v.id) + '">' + esc([v.merk, v.model, v.tahun].filter(Boolean).join(' ')) + '</option>'; }).join('') + '</select></div>'; }
+function buyForm(){
+  return '<div class="sp-form"><strong>Catat pembelian</strong>' + fld('psk_nama', 'Nama part', '', 'mis. Oli mesin 10W-30 1 L') + fld('psk_pn', 'Part Number (opsional, disarankan)', '') + fld('psk_merk', 'Merek', '') +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><div style="flex:1;min-width:110px">' + fld('psk_qty', 'Jumlah', '', '', 'text') + '</div><div style="flex:1;min-width:90px">' + fld('psk_sat', 'Satuan', 'pcs') + '</div></div>' +
+    fld('psk_harga', 'Harga per satuan (Rp)', '', 'mis. 85000') + fld('psk_toko', 'Toko / sumber', '') + fld('psk_tgl', 'Tanggal beli', today(), '', 'date') + vehSel() + fld('psk_cat', 'Catatan', '') +
+    '<div class="row-actions" style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="primary" data-psk="save-buy">Simpan pembelian</button><button type="button" class="ghost" data-psk="cancel">Batal</button></div></div>';
+}
+function useForm(G){
+  var jcs = (g('jobCards') || []).filter(function(j){ return j.status !== 'selesai' && j.status !== 'batal'; }).slice(0, 80);
+  return '<div class="sp-form"><strong>Pakai: ' + esc(G.nama) + '</strong> <span class="hint">stok ' + qf(G.stok) + ' ' + esc(G.satuan) + '</span>' + fld('psk_qty', 'Jumlah dipakai', '', '', 'text') + '<div class="hint" id="psk_est">Biaya FIFO: isi jumlah.</div>' + fld('psk_tgl', 'Tanggal', today(), '', 'date') + vehSel() +
+    '<div class="field"><label for="psk_jc">Job Card (opsional)</label><select id="psk_jc"><option value="">–</option>' + jcs.map(function(j){ return '<option value="' + esc(j.id) + '">' + esc((j.judul || j.task_key || 'Job Card') + (j.biaya_part ? ' · Part Cost ' + rp(num(j.biaya_part)) : '')) + '</option>'; }).join('') + '</select></div>' +
+    '<label style="display:flex;gap:6px;align-items:center;min-height:36px"><input type="checkbox" id="psk_fill"> Isi Part Cost Job Card dengan biaya FIFO (hanya bila masih kosong)</label>' + fld('psk_cat', 'Catatan', '') +
+    '<div class="row-actions" style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="primary" data-psk="save-use" data-key="' + esc(G.key) + '">Simpan pemakaian</button><button type="button" class="ghost" data-psk="cancel">Batal</button></div></div>';
+}
+function adjForm(G){
+  return '<div class="sp-form"><strong>Koreksi stok: ' + esc(G.nama) + '</strong> <span class="hint">stok tercatat ' + qf(G.stok) + ' ' + esc(G.satuan) + '</span>' + fld('psk_qty', 'Selisih jumlah (negatif untuk mengurangi)', '', 'mis. -1', 'text') + fld('psk_tgl', 'Tanggal', today(), '', 'date') + fld('psk_cat', 'Alasan koreksi (wajib)', '', 'mis. hasil hitung fisik') +
+    '<div class="row-actions" style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="primary" data-psk="save-adj" data-key="' + esc(G.key) + '">Simpan koreksi</button><button type="button" class="ghost" data-psk="cancel">Batal</button></div></div>';
+}
+function chart(P){
+  var b = P.buys; if(b.length < 2) return '<p class="hint">Grafik tren muncul setelah dua kali pembelian atau lebih.</p>';
+  var W = 320, H = 110, pl = 8, pr = 8, pt = 14, pb = 18, ps = b.map(function(r){ return num(r.harga_satuan); }), lo = Math.min.apply(null, ps), hi = Math.max.apply(null, ps), sp = hi - lo || 1;
+  var x = function(i){ return pl + (W - pl - pr) * i / (b.length - 1); }, y = function(v){ return pt + (H - pt - pb) * (1 - (v - lo) / sp); };
+  var pts = ps.map(function(v, i){ return x(i).toFixed(1) + ',' + y(v).toFixed(1); }).join(' ');
+  return '<svg class="psk-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Tren harga beli ' + esc(rp(ps[0])) + ' ke ' + esc(rp(ps[ps.length - 1])) + '"><polyline points="' + pts + '" fill="none" stroke="var(--accent, #2563eb)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
+    ps.map(function(v, i){ return '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(v).toFixed(1) + '" r="3.5" fill="var(--accent, #2563eb)" stroke="var(--bg, #fff)" stroke-width="2"/>'; }).join('') +
+    '<text x="' + pl + '" y="' + (H - 4) + '" font-size="10" fill="currentColor">' + esc(String(b[0].tanggal)) + '</text><text x="' + (W - pr) + '" y="' + (H - 4) + '" font-size="10" text-anchor="end" fill="currentColor">' + esc(String(b[b.length - 1].tanggal)) + '</text>' +
+    '<text x="' + pl + '" y="10" font-size="10" fill="currentColor">' + esc(rp(hi)) + '</text></svg>';
+}
+function pricePanel(){
+  var P = prices(ST.pkey), G = groupOf(ST.pkey); if(!P || !G) return '';
+  var h = '<div class="sp-form"><strong>Riwayat harga: ' + esc(G.nama) + '</strong>' + (G.pn ? ' <span class="mono">' + esc(G.pn) + '</span>' : '') + '<div class="sp-bar"><span class="status-pill">terakhir ' + rp(G.lastPrice) + '</span><span class="status-pill muted">terendah ' + rp(P.min) + '</span><span class="status-pill muted">tertinggi ' + rp(P.max) + '</span>' + (P.change != null ? '<span class="status-pill ' + (P.change > 0 ? 'danger' : 'ok') + '">' + (P.change > 0 ? 'naik ' : P.change < 0 ? 'turun ' : 'tetap ') + (P.change ? Math.abs(P.change).toLocaleString('id-ID') + '% dari pembelian sebelumnya' : '') + '</span>' : '') + '</div>' + chart(P);
+  h += '<div class="table-scroll"><table class="reftable"><thead><tr><th>Toko</th><th>Beli</th><th>Terakhir</th><th>Rata-rata</th><th>Terendah</th></tr></thead><tbody>' + P.toko.map(function(t, i){ return '<tr><td>' + esc(t.toko) + (i === 0 && P.toko.length > 1 ? ' <span class="status-pill ok">termurah terakhir</span>' : '') + '</td><td>' + t.n + 'x</td><td>' + rp(t.last) + '</td><td>' + rp(t.avg) + '</td><td>' + rp(t.min) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  h += '<div class="table-scroll"><table class="reftable"><thead><tr><th>Tanggal</th><th>Jumlah</th><th>Harga satuan</th><th>Toko</th></tr></thead><tbody>' + P.buys.slice().reverse().map(function(r){ return '<tr><td>' + esc(r.tanggal) + '</td><td>' + qf(num(r.qty)) + ' ' + esc(r.satuan || '') + '</td><td>' + rp(num(r.harga_satuan)) + '</td><td>' + esc(r.toko || '–') + '</td></tr>'; }).join('') + '</tbody></table></div><button type="button" class="ghost" data-psk="cancel">Tutup</button></div>';
+  return h;
+}
+function html(){
+  var h = '<div class="card-head"><h2>Stok Part Pribadi &amp; Riwayat Harga</h2></div><p class="hint">Catat part yang sudah dibeli (oli, filter, kampas, busi) beserta harga dan toko. Saat dipakai, stok berkurang dan biaya dihitung FIFO dari harga beli. Tren harga dan perbandingan toko muncul per Part Number. Baris tidak dihapus; salah catat dibatalkan.</p>';
+  if(ST.missing) return h + '<p class="hint">Tabel <code>part_stock_log</code> belum ada. Jalankan <code>migration_rev85.sql</code> di Supabase SQL Editor, lalu muat ulang.</p>';
+  if(ST.err) return h + '<p class="hint">Gagal memuat: ' + esc(ST.err) + '</p>';
+  if(!ST.loaded) return h + '<p class="hint">Memuat…</p>';
+  if(ST.msg) h += '<div class="msg show ' + (ST.msgT === 'err' ? 'err' : 'ok') + '" style="margin-bottom:8px">' + esc(ST.msg) + '</div>';
+  var Gs = groups(), tot = Gs.reduce(function(s, x){ return s + x.f.value; }, 0);
+  h += '<div class="sp-bar"><button type="button" class="primary" data-psk="buy">Catat pembelian</button>' + (Gs.length ? '<span class="status-pill muted">' + Gs.length + ' jenis part</span><span class="status-pill">nilai stok ' + rp(tot) + '</span>' : '') + '</div>';
+  if(ST.form === 'buy') h += buyForm();
+  if(ST.form && ST.form.indexOf('use:') === 0){ var Gu = groupOf(ST.form.slice(4)); if(Gu) h += useForm(Gu); }
+  if(ST.form && ST.form.indexOf('adj:') === 0){ var Ga = groupOf(ST.form.slice(4)); if(Ga) h += adjForm(Ga); }
+  if(ST.pkey) h += pricePanel();
+  if(!Gs.length) return h + '<p class="hint">Belum ada stok tercatat. Mulai dengan Catat pembelian.</p>';
+  h += '<div class="table-scroll"><table class="reftable"><thead><tr><th>Part</th><th>Stok</th><th>Nilai (FIFO)</th><th>Harga terakhir</th><th></th></tr></thead><tbody>' + Gs.map(function(x){
+    return '<tr><td><strong>' + esc(x.nama) + '</strong>' + (x.pn ? '<br><span class="mono">' + esc(x.pn) + '</span>' : '') + (x.merk ? '<br><span class="hint">' + esc(x.merk) + '</span>' : '') + '</td><td>' + (x.stok <= 1e-9 ? '<span class="status-pill danger">habis</span>' : qf(x.stok) + ' ' + esc(x.satuan)) + (x.f.deficit > 0 ? '<br><span class="hint">kurang ' + qf(x.f.deficit) + ' dari catatan</span>' : '') + '</td><td>' + rp(x.f.value) + (x.f.unpriced > 0 ? '<br><span class="hint">' + qf(x.f.unpriced) + ' tanpa harga</span>' : '') + '</td><td>' + rp(x.lastPrice) + '</td><td style="white-space:nowrap"><button type="button" class="ghost" data-psk="use" data-key="' + esc(x.key) + '">Pakai</button> <button type="button" class="ghost" data-psk="adj" data-key="' + esc(x.key) + '">Koreksi</button> <button type="button" class="ghost" data-psk="price" data-key="' + esc(x.key) + '">Harga</button></td></tr>'; }).join('') + '</tbody></table></div>';
+  var recent = ST.rows.slice(0, 15);
+  h += '<details style="margin-top:8px"><summary>Riwayat gerak terbaru (' + recent.length + ')</summary><div class="table-scroll"><table class="reftable"><thead><tr><th>Tanggal</th><th>Gerak</th><th>Part</th><th>Jumlah</th><th></th></tr></thead><tbody>' + recent.map(function(r){ return '<tr' + (r.status === 'dibatalkan' ? ' style="opacity:.6"' : '') + '><td>' + esc(r.tanggal) + '</td><td>' + esc(r.jenis) + (r.status === 'dibatalkan' ? ' (dibatalkan)' : '') + '</td><td>' + esc(r.nama) + '</td><td>' + (num(r.qty) > 0 ? '+' : '') + qf(num(r.qty)) + '</td><td>' + (r.status === 'dibatalkan' ? '' : '<button type="button" class="ghost" data-psk="void" data-id="' + esc(r.id) + '">Batalkan</button>') + '</td></tr>'; }).join('') + '</tbody></table></div></details>';
+  return h;
+}
+function ensureCard(){
+  var pc = document.getElementById('partsContent') || document.getElementById('panel-parts'); if(!pc) return null; var c = document.getElementById('pskCard'); if(c) return c;
+  css(); c = document.createElement('div'); c.id = 'pskCard'; c.className = 'card'; c.style.marginTop = '12px'; if(pc.id === 'partsContent' && pc.parentNode) pc.parentNode.insertBefore(c, pc.nextSibling); else pc.appendChild(c);
+  c.addEventListener('input', function(e){ if(e.target.id === 'psk_qty' && ST.form && ST.form.indexOf('use:') === 0){ var q = nf('psk_qty'), el = document.getElementById('psk_est'); if(el){ if(q == null || q <= 0) el.textContent = 'Biaya FIFO: isi jumlah.'; else { var cc = costFor(ST.form.slice(4), q); el.textContent = cc.enough ? 'Biaya FIFO: ' + rp(cc.cost) + (cc.unpriced > 0 ? ' (+' + qf(cc.unpriced) + ' satuan tanpa harga beli)' : '') : 'Stok tidak cukup (stok ' + qf(cc.stok) + ').'; } } } });
+  c.addEventListener('click', async function(e){
+    var b = e.target.closest('[data-psk]'); if(!b || ST.busy) return; var a = b.getAttribute('data-psk'), key = b.getAttribute('data-key');
+    if(a === 'buy'){ ST.form = ST.form === 'buy' ? null : 'buy'; ST.pkey = null; ST.msg = ''; render(); return; }
+    if(a === 'use' || a === 'adj'){ ST.form = a + ':' + key; ST.pkey = null; ST.msg = ''; render(); return; }
+    if(a === 'price'){ ST.pkey = ST.pkey === key ? null : key; ST.form = null; ST.msg = ''; render(); return; }
+    if(a === 'cancel'){ ST.form = null; ST.pkey = null; render(); return; }
+    ST.busy = true; try{ if(a === 'save-buy') await saveBuy(); else if(a === 'save-use') await saveUse(key); else if(a === 'save-adj') await saveAdj(key); else if(a === 'void') await cancelRow(b.getAttribute('data-id')); }catch(err){ msg('Terjadi kesalahan: ' + (err.message || err), 'err'); } ST.busy = false; var keep = ST.msgT === 'err' ? snap(c) : null; render(); if(keep) restore(c, keep);
+  });
+  return c;
+}
+function snap(c){ var o = {}; Array.prototype.forEach.call(c.querySelectorAll('[id^="psk_"]'), function(e){ o[e.id] = e.type === 'checkbox' ? e.checked : e.value; }); return o; }
+function restore(c, o){ Object.keys(o).forEach(function(k){ var e = c.querySelector('#' + k); if(e){ if(e.type === 'checkbox') e.checked = o[k]; else e.value = o[k]; } }); }
+function render(){ var c = ensureCard(); if(!c) return; try{ var fo = document.activeElement && c.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName) && document.activeElement.id; if(fo && /^psk_/.test(fo)) return; c.innerHTML = html(); }catch(e){ c.innerHTML = '<p class="hint">Stok part belum dapat ditampilkan: ' + esc(e && e.message) + '</p>'; } }
+function tick(){ try{ if(g('currentPanel') !== 'parts' || !db()) return; ensureCard(); if(!ST.loaded) load(); else { var c = document.getElementById('pskCard'); if(c && !c.innerHTML) render(); } }catch(_){} }
+setInterval(tick, 2500);
+window.PSTOCK = { load:load, render:render, groups:groups, costFor:costFor, prices:prices, fifo:fifo, keyOf:keyOf, rows:function(){ return ST.rows; }, _st:ST };
+})();
+
+</script>
+<script id="verScript">window.ALTAIR_BUILD={version:'2.0',rev:85,date:'2026-11-30'};(function(){try{var b=window.ALTAIR_BUILD,e=document.getElementById('verBadge');if(!e)return;e.querySelector('.vb-ver').textContent='v'+b.version;e.querySelector('.vb-rev').textContent='Rev '+b.rev;var d=new Date(b.date+'T00:00:00'),t=isNaN(d)?b.date:d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});e.title='Altair Auto versi '+b.version+', revisi '+b.rev+' ('+t+')';}catch(_){}})();</script>
 <script>/* Rev 53: kalkulator biaya tetap vs variabel (Konsep > 7). Hanya hitung di layar, tidak menyimpan apa pun. */
 (function(){function n(v){return Number(String(v||'').replace(/\./g,'').replace(',','.').replace(/[^0-9.\-]/g,''))||0;}
 function f(x,d){return Number(x).toLocaleString('id-ID',{maximumFractionDigits:d==null?0:d});}
@@ -22680,16 +22993,20 @@ var A_KM = { motor:6000, mobil:10000, niaga:10000, lainnya:8000 }, C_KM = { moto
 function levelOf(tpl, kat){ if(tpl.trigger === 'km'){ var iv = tpl.interval && (tpl.interval[kat] != null ? tpl.interval[kat] : tpl.interval.lainnya); if(!iv) return null; return iv <= A_KM[kat] ? 'A' : iv <= C_KM[kat] ? 'C' : 'D'; } var mo = tpl.intervalBulan; if(!mo) return null; return mo <= 12 ? 'A' : mo <= 36 ? 'C' : 'D'; }
 function katOf(v){ try{ return catKeyOf(v) || 'lainnya'; }catch(_){ return 'lainnya'; } }
 /* ---- hitung item jatuh tempo per kendaraan ---- */
+/* Rev 84: pengali pemakaian berat. Memakai mesin USAGE.evaluate (faktor dari profil pemakaian), hanya untuk tugas berbasis KM yang punya riwayat nyata atau Baseline. Dimatikan per kendaraan lewat profil. */
+function sevMap(v){ var m = {}; try{ if(!window.USAGE || typeof USAGE.evaluate !== 'function') return m; var E = USAGE.evaluate(v.id); (E.rows || []).forEach(function(r){ if(r.tpl && r.factor < 1 && !r.assumed && r.dueKm != null && r.intKm && r.tpl.trigger === 'km') m[r.tpl.id] = r; }); }catch(_){} return m; }
 function itemsFor(v, now){
   var out = [], T = []; try{ T = getEffectiveMaintTemplates(v) || []; }catch(_){ return out; } var kat = katOf(v), km = (typeof effectiveKmInfo === 'function' ? (effectiveKmInfo(v) || {}).km : null); if(km == null) km = Number(v.km_saat_ini);
+  var SM = sevMap(v);
   var effV = v; try{ if(typeof effectiveVehicle === 'function') effV = effectiveVehicle(v) || v; }catch(_){}
   T.forEach(function(t){ var lv = levelOf(t, kat); if(!lv) return; var occ = null; try{ var ld = typeof lastDoneForTask === 'function' ? lastDoneForTask(v, t.id) : null; var r = forecastTask(t, effV, 1, ld); occ = r && r.occurrences && r.occurrences[0]; }catch(_){} if(!occ && t.trigger === 'km' && t.intervalBulan && ld && ld.date){ /* KM jatuh tempo di luar cakrawala 1 tahun, tetapi batas bulan OEM bisa tercapai lebih dulu */ var tb0 = new Date(ld.date); if(!isNaN(tb0)){ tb0.setMonth(tb0.getMonth() + Number(t.intervalBulan)); var ivk = t.interval ? (t.interval[kat] != null ? t.interval[kat] : t.interval.lainnya) : null; if(tb0.getTime() <= now.getTime() + 365 * DAY) occ = { km:(ld.km != null && ivk) ? ld.km + ivk : null, date:tb0, overdue:tb0.getTime() < now.getTime() }; } }
+    var sevI = null; var sr = SM[t.id]; if(sr && (!occ || occ.km == null || sr.dueKm < occ.km)){ occ = { km:sr.dueKm, date:sr.predKm || (occ && occ.date) || now, overdue:sr.remKm != null && sr.remKm <= 0 }; sevI = { factor:sr.factor, intKm:sr.intKm, intKmEff:sr.intKmEff, why:sr.why || [] }; }
     if(!occ) return;
     var by = t.trigger === 'km' ? 'km' : 'waktu'; /* Rev 76: tanggal efektif = yang lebih cepat antara proyeksi KM dan batas bulan OEM (dari tanggal pekerjaan terakhir) */
     if(t.trigger === 'km' && t.intervalBulan && ld && ld.date){ var tb = new Date(ld.date); if(!isNaN(tb)){ tb.setMonth(tb.getMonth() + Number(t.intervalBulan)); var od0 = toD(occ.date); if(tb.getTime() < now.getTime() || !od0 || tb.getTime() < od0.getTime()){ occ = { km:occ.km, date:tb, overdue:!!occ.overdue || tb.getTime() < now.getTime() }; by = 'waktu'; } } }
     var d = toD(occ.date), soonKm = 1000, daysLeft = d ? Math.round((d - now) / DAY) : null, kmLeft = (occ.km != null && isFinite(km)) ? occ.km - km : null;
     var state = occ.overdue ? 'overdue' : ((daysLeft != null && daysLeft <= 30) || (kmLeft != null && kmLeft <= soonKm)) ? 'soon' : (daysLeft != null && daysLeft <= 90) ? 'upcoming' : 'later';
-    out.push({ vid:v.id, tpl:t, cat:catOf(t), level:lv, km:occ.km, date:d, daysLeft:daysLeft, kmLeft:kmLeft, overdue:!!occ.overdue, state:state, kat:kat, by:by }); });
+    out.push({ vid:v.id, tpl:t, cat:catOf(t), level:lv, km:occ.km, date:d, daysLeft:daysLeft, kmLeft:kmLeft, overdue:!!occ.overdue, state:state, kat:kat, by:by, sev:sevI }); });
   return out;
 }
 var ORDER = { overdue:0, soon:1, upcoming:2, later:3 };
@@ -24996,7 +25313,7 @@ function popRows(kind){
   var rows = [], title = '', note = '';
   var fromItem = function(i){ var d = i.date ? toD(i.date) : null, dl = (i.daysLeft != null ? i.daysLeft : (d ? Math.round((d.getTime() - now) / DAY) : null)), kl = i.kmLeft;
     var st = i.overdue ? ['Terlambat' + (dl != null ? ' ' + Math.abs(dl) + ' hari' : ''), 'bad'] : (dl != null ? [dl + ' hari lagi', i.state === 'soon' ? 'warn' : 'ok'] : ['', 'ok']);
-    return { t:d ? d.getTime() : 9e15, n:(i.tpl && i.tpl.nama) || 'Pekerjaan', v:vn[i.vid] || '', km:i.km != null ? 'KM ' + fkm(i.km) + (kl != null ? ' (' + (kl < 0 ? 'lewat ' + fkm(-kl) : fkm(kl) + ' lagi') + ' km)' : '') : 'KM –', due:'Jatuh tempo ' + dFmt(d), by:(i.by === 'waktu' ? 'Pemicu: waktu' : 'Pemicu: KM'), st:st }; };
+    return { t:d ? d.getTime() : 9e15, n:(i.tpl && i.tpl.nama) || 'Pekerjaan', v:vn[i.vid] || '', km:i.km != null ? 'KM ' + fkm(i.km) + (kl != null ? ' (' + (kl < 0 ? 'lewat ' + fkm(-kl) : fkm(kl) + ' lagi') + ' km)' : '') : 'KM –', due:'Jatuh tempo ' + dFmt(d), by:(i.by === 'waktu' ? 'Pemicu: waktu' : 'Pemicu: KM') + (i.sev ? ' · Dipercepat karena pemakaian berat (×' + String(i.sev.factor).replace('.', ',') + ', interval ' + i.sev.intKmEff + ' dari ' + i.sev.intKm + ' km)' : ''), st:st }; };
   if(kind === 'od'){ title = 'Terlambat'; rows = it.filter(function(i){ return i.overdue; }).map(fromItem); note = 'Terlambat hanya terdeteksi bila ada riwayat perawatan atau KM acuan.'; }
   else if(kind === 'wk'){ title = 'Jatuh tempo minggu ini (7 hari)'; rows = it.filter(function(i){ return !i.overdue && i.date && (toD(i.date).getTime() - now) <= 7 * DAY; }).map(fromItem); note = 'Tanggal dan KM jatuh tempo masih Estimasi bila belum ada riwayat servis.'; }
   else if(kind === 'mo'){ title = 'Segera (30 hari ke depan)'; rows = it.filter(function(i){ return i.state === 'soon'; }).map(fromItem); note = 'Tanggal dan KM jatuh tempo masih Estimasi bila belum ada riwayat servis.'; }
@@ -25143,8 +25460,9 @@ var DEFS = [
   { key:'parts', panel:'#panel-parts', scopes:['#panel-parts', '#partsContent'], extra:['partsPoRoot', 'bomRoot'], tabs:[
     { l:'Umur Pakai', m:/Spare Part & Remaining Life|Part Purchase Source|Validasi Konsistensi|Tugas & Part Sendiri/i },
     { l:'Permintaan & PO', m:/Parts Demand|BOM|#partsPoRoot|#bomRoot/i },
+    { l:'Stok & Harga', m:/Stok Part Pribadi/i },
     { l:'Komponen Terpasang', m:/Installed Component/i },
-    { l:'Spesifikasi', m:/Technical Specification|Spesifikasi Referensi|OEM Reference Data/i },
+    { l:'Spesifikasi', m:/Technical Specification|Spesifikasi Referensi|OEM Reference Data|Registri Spesifikasi/i },
     { l:'Dokumen OEM ↗', m:/OEM Document/i, go:'dokumen' } ] },
   { key:'usage', panel:'#panel-usage', scopes:['#usageRoot'], tabs:[
     { l:'Odometer', m:/^KM terakhir|Riwayat odometer|^$/i },
