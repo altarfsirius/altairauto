@@ -859,6 +859,10 @@ html.ip-dense [style*="font-size:10px"], html.ip-dense [style*="font-size:11px"]
       <div class="row-actions"><button type="button" id="dasarImportBtn" onclick="DASAR.importGov()">Tanam semua rujukan</button><button type="button" class="ghost" onclick="showPanel('governance')">Buka Governance &rsaquo;</button></div>
       <div id="dasarMsg" class="msg" style="margin-top:10px;"></div>
     </div>
+    <div class="card" id="isoCard">
+      <h3 style="margin-top:0;">Catatan Mutu ISO 9001:2026</h3>
+      <div id="isoRoot"></div>
+    </div>
   </div>
 
   <div id="panel-concepts" hidden>
@@ -1194,7 +1198,7 @@ html.ip-dense [style*="font-size:10px"], html.ip-dense [style*="font-size:11px"]
           <li><strong>Terima dari Polaris One</strong>: item dari Polaris One tiba sebagai Work Order/Task berarea Automotive saat sinkron berjalan.</li>
           <li><strong>Kirim status ke Altair Project Management</strong>: di detail Project (butuh akses Edit di Altair Project Management).</li>
         </ol>
-        <p class="hint" style="margin-top:8px;">Koneksi langsung ke Tuntas/VEGA TEMPUS sudah dipensiunkan karena digantikan Polaris One; data lama tidak dihapus.</p>
+        <p class="hint" style="margin-top:8px;">Peran tiga aplikasi: Polaris One mengelola waktu (Goal, KPI, Activity, Action); Altair Project Management mengelola project; Altair Auto menyimpan data perawatan kendaraan. Work Order di sini menjadi Activity dan Task menjadi Action di Polaris One.</p>
       </div>
     </details>
     <details class="doc-section">
@@ -1204,7 +1208,7 @@ html.ip-dense [style*="font-size:10px"], html.ip-dense [style*="font-size:11px"]
         <p><strong>Jatuh tempo ganda.</strong> Setiap komponen punya dua jam: km (aus karena pemakaian) dan tanggal (menua karena waktu). Minyak rem, coolant, ban, aki, V-belt/karet, oli, dan bensin yang tersimpan menua walau kendaraan jarang dipakai; kampas, busi, dan rantai terutama dipengaruhi km. Aplikasi menampilkan penentu yang lebih dulu tercapai.</p>
         <p><strong>Pola pemakaian</strong> mengubah penentunya: jarang dipakai &rarr; tanggal; mobilitas tinggi &rarr; km; rutin jarak dekat atau sering macet &rarr; interval km dipersingkat; touring mendadak &rarr; cek sisa km sebelum berangkat (kolom Rencana perjalanan di Usage).</p>
         <p><strong>Isi BBM / tekanan ban</strong> otomatis menjadi Work Order selesai berisi satu Task selesai dan biayanya &mdash; sama seperti alur Work Order penuh, tanpa pengisian berulang.</p>
-        <p><strong>Sinkron ke Polaris One</strong> (Settings &rarr; Connections &rarr; Polaris One): hanya item yang Anda tandai dengan area Automotive dan saklar sinkronnya menyala. Pengiriman biaya ke Ledger Tuntas dihentikan bersama koneksi Tuntas.</p>
+        <p><strong>Sinkron ke Polaris One</strong> (Settings &rarr; Connections &rarr; Polaris One): hanya item yang Anda tandai dengan area Automotive dan saklar sinkronnya menyala.</p>
         <div class="row-actions"><button type="button" class="ghost" onclick="showPanel('usage')">Buka Usage &rsaquo;</button><button type="button" class="ghost" onclick="showPanel('settings')">Buka Integrasi API &rsaquo;</button></div>
       </div>
     </details>
@@ -2881,8 +2885,8 @@ check (sumber_jenis in ('manual','program','defect','inspeksi','problem_analysis
             <button class="copy-btn" onclick="copySqlTouringEvent()">Copy SQL</button>
             <div class="hint" style="margin-top:8px;">Setelah dijalankan, tab &ldquo;Event&rdquo; (menu atas) siap dipakai, dan kartu &ldquo;Gabungkan Jadi 1 Work Order&rdquo; di Program &gt; 1-Year Maintenance Plan (muncul otomatis begitu ada &ge;3 tugas overdue/soon) juga ikut berfungsi.</div>
           </li>
-          <li><strong>Transaksi mengikuti Tuntas</strong> (Work Order = Activity, Task = Action): menambah <code>progress</code>, <code>planned_start</code>, <code>est_hours</code>, <code>actual_hours</code> di Work Order; di Task menambah status On Hold/Cancelled, <code>progress</code>, <code>prioritas</code>, tanggal &amp; jam aksi, durasi, hasil, kendala, dan tindakan lanjut; prioritas <code>kritis</code> (Critical). Aman dijalankan ulang.
-            <pre class="sql" id="sqlBlockTuntasAlign">-- Altair Auto: transaksi mengikuti Tuntas/VEGA TEMPUS
+          <li><strong>Transaksi mengikuti pola Polaris One</strong> (Work Order = Activity, Task = Action): menambah <code>progress</code>, <code>planned_start</code>, <code>est_hours</code>, <code>actual_hours</code> di Work Order; di Task menambah status On Hold/Cancelled, <code>progress</code>, <code>prioritas</code>, tanggal &amp; jam aksi, durasi, hasil, kendala, dan tindakan lanjut; prioritas <code>kritis</code> (Critical). Aman dijalankan ulang.
+            <pre class="sql" id="sqlBlockPolarisAlign">-- Altair Auto: transaksi mengikuti pola Activity/Action Polaris One
 -- Work Order = Activity, Task (job_card) = Action. Status, progress, prioritas, jadwal.
 
 -- 1) Work Order (Activity): progress 0-100, rencana mulai, estimasi & aktual jam
@@ -2893,7 +2897,7 @@ alter table work_order add column if not exists actual_hours numeric;
 alter table work_order drop constraint if exists work_order_progress_check;
 alter table work_order add constraint work_order_progress_check check (progress between 0 and 100);
 
--- Prioritas 'kritis' (Critical) dikenali Tuntas; 'darurat' lama tetap diterima lalu diubah jadi 'kritis'
+-- Prioritas 'kritis' (Critical) dikenali Polaris One; 'darurat' lama tetap diterima lalu diubah jadi 'kritis'
 alter table work_order drop constraint if exists work_order_prioritas_check;
 alter table work_order add constraint work_order_prioritas_check check (prioritas in ('rendah','normal','tinggi','darurat','kritis'));
 update work_order set prioritas = 'kritis' where prioritas = 'darurat';
@@ -2917,10 +2921,10 @@ alter table job_card add column if not exists hasil text;
 alter table job_card add column if not exists kendala text;
 alter table job_card add column if not exists tindakan_lanjut text;
 update job_card set progress = 100 where status = 'selesai' and progress < 100;</pre>
-            <button class="copy-btn" onclick="copySqlTuntasAlign()">Copy SQL</button>
-            <div class="hint" style="margin-top:8px;">Setelah dijalankan, form Work Order &amp; Task menampilkan Status/Progress/Priority/jadwal sesuai Tuntas, dan Tuntas bisa memetakan kolom <code>progress</code>, <code>est_hours</code>, <code>planned_start</code> dari Work Order.</div>
+            <button class="copy-btn" onclick="copySqlPolarisAlign()">Copy SQL</button>
+            <div class="hint" style="margin-top:8px;">Setelah dijalankan, form Work Order &amp; Task menampilkan Status/Progress/Priority/jadwal sesuai Polaris One, dan Polaris One bisa memetakan kolom <code>progress</code>, <code>est_hours</code>, <code>planned_start</code> dari Work Order.</div>
           </li>
-          <li><strong>Project paket A##/C##/D##-Check &amp; Integrasi API</strong> (Tuntas/VEGA TEMPUS &amp; Altair Project Management): tabel <code>project</code>, <code>project_item</code>, <code>integration_link</code>, <code>integration_log</code>, kolom <code>work_order.project_id</code>, dan nilai sumber <code>project</code>:
+          <li><strong>Project paket A##/C##/D##-Check &amp; Integrasi API</strong> (Altair Project Management): tabel <code>project</code>, <code>project_item</code>, <code>integration_link</code>, <code>integration_log</code>, kolom <code>work_order.project_id</code>, dan nilai sumber <code>project</code>:
             <pre class="sql" id="sqlBlockProjectIntegrasi">-- Altair Auto Fase 3: Project (paket A##/C##/D##-Check) + Integrasi API
 -- Aman dijalankan berulang.
 
@@ -3016,7 +3020,7 @@ create index if not exists work_order_project_idx on work_order (project_id);
 alter table work_order drop constraint if exists work_order_sumber_jenis_check;
 alter table work_order add constraint work_order_sumber_jenis_check check (sumber_jenis in ('manual','program','defect','inspeksi','problem_analysis','event','project'));
 
--- 4) Tautan ke sistem lain: Work Order = Activity, Task = Action (Tuntas); Project/Task (Groundwork)
+-- 4) Tautan ke sistem lain: Work Order = Activity, Task = Action (Polaris One); Project/Task (Altair Project Management)
 create table if not exists integration_link (
   id uuid primary key default gen_random_uuid(),
   entitas text not null,
@@ -3056,9 +3060,9 @@ alter table integration_log enable row level security;
 drop policy if exists "izinkan akses anon (prototipe pribadi)" on integration_log;
 create policy "izinkan akses anon (prototipe pribadi)" on integration_log for all using (true) with check (true);</pre>
             <button class="copy-btn" onclick="copySqlProjectIntegrasi()">Copy SQL</button>
-            <div class="hint" style="margin-top:8px;">Setelah dijalankan, menu <strong>Service &rarr; Project</strong> dan <strong>Settings &rarr; Integrasi API</strong> (log &amp; tautan) bekerja penuh. Tombol kirim/terima ke Tuntas hanya butuh akun Tuntas &mdash; tabel ini menyimpan tautannya agar tidak terkirim ganda.</div>
+            <div class="hint" style="margin-top:8px;">Setelah dijalankan, menu <strong>Service &rarr; Project</strong> dan <strong>Settings &rarr; Integrasi API</strong> (log &amp; tautan) bekerja penuh. Tabel ini menyimpan tautan ke Altair Project Management dan Polaris One agar tidak terkirim ganda.</div>
           </li>
-          <li><strong>Odometer terpadu, pola pemakaian &amp; sinkron otomatis</strong> (menu <strong>Insight &rarr; Usage</strong>, Tuntas/VEGA TEMPUS): kolom <code>kendaraan.tanggal_km_awal</code>, <code>kendaraan.profil_pemakaian</code>, dan nilai tautan baru (<code>cost</code>, <code>budget</code>, <code>inspeksi</code>, <code>inspeksi_item</code>) di <code>integration_link</code>:
+          <li><strong>Odometer terpadu, pola pemakaian &amp; tautan biaya</strong> (menu <strong>Insight &rarr; Usage</strong>): kolom <code>kendaraan.tanggal_km_awal</code>, <code>kendaraan.profil_pemakaian</code>, dan nilai tautan baru (<code>cost</code>, <code>budget</code>, <code>inspeksi</code>, <code>inspeksi_item</code>) di <code>integration_link</code>:
             <pre class="sql" id="sqlBlockUsageOdometer">-- Altair Auto: Odometer terpadu (4 sumber), pola pemakaian, sinkron otomatis
 -- Aman dijalankan berulang. Butuh langkah 34 (tabel integration_link) sudah ada.
 
@@ -3075,7 +3079,7 @@ alter table integration_link add constraint integration_link_entitas_check
 
 notify pgrst, 'reload schema';</pre>
             <button class="copy-btn" onclick="copySqlUsageOdometer()">Copy SQL</button>
-            <div class="hint" style="margin-top:8px;">Setelah dijalankan, form kendaraan menyimpan tanggal KM awal, halaman Usage menyimpan pola pemakaian, dan sinkron otomatis dapat menautkan biaya/anggaran/inspeksi ke Tuntas tanpa mengirim ganda.</div>
+            <div class="hint" style="margin-top:8px;">Setelah dijalankan, form kendaraan menyimpan tanggal KM awal, halaman Usage menyimpan pola pemakaian, dan tabel tautan siap menyimpan biaya/anggaran/inspeksi tanpa pengiriman ganda.</div>
           </li>
           <li>Tabel <strong>Part Library &amp; Rencana Order Part</strong> (Fase 4: identitas part dengan nomor part, gambar, instruksi, umur acuan, kecocokan jenis kendaraan; serta rencana order per jadwal maintenance/repair/modifikasi):
             <pre class="sql" id="sqlBlockPartLibrary">create table if not exists part_library (
@@ -7926,6 +7930,10 @@ Dimensi
             <tr><td class="mono">2026-10-28</td><td>Rev 10: layar iPhone tidak lagi memperbesar halaman sendiri saat mengetik (kolom isian berfont 16px di layar sentuh) dan kolom tanggal tidak melebihi lebar layar.</td></tr>
             <tr><td class="mono">2026-10-31</td><td>Rev 11: koneksi Tuntas / VEGA TEMPUS dipensiunkan (digantikan Polaris One); Task template Suzuki All New Ertiga bertambah 33 item dari buku servis Paket A&ndash;D dan tabel jadwal berkala 32 baris (bahasa Inggris, tanpa duplikat).</td></tr>
             <tr><td class="mono">2026-10-31</td><td>Rev 12: pilihan Work Type (jenis pekerjaan Task) dan kotak pencarian option box diubah ke bahasa Inggris (nilai data tidak berubah).</td></tr>
+            <tr><td class="mono">2026-12-05</td><td>Rev 92: Catatan Mutu ISO 9001:2026 di tab Referensi (Panduan): empat jenis catatan dalam satu tabel iso_record: peluang (6.1.3), perubahan terencana dengan daftar periksa (6.3), tinjauan manajemen (9.3), dan audit internal (9.2). Menutup celah G1, G2, G4 dari audit ISO. Catatan tidak dihapus, salah catat dibatalkan. BUTUH migration_rev91.sql (tabel baru); tanpa SQL, kartu menampilkan pesan jelas dan sisa aplikasi tetap normal.</td></tr>
+            <tr><td class="mono">2026-12-05</td><td>Rev 91: Audit ISO 9001:2026 (struktur klausul 4 sampai 10). Tag klausul perbaikan berkelanjutan pada Kadens Tahunan diganti dari 10.3 ke 10.1 (edisi 2026 menggabungkan 10.1 dan 10.3, menurut ringkasan Advisera; belum dicek ke teks resmi). Hasil audit lengkap dan daftar celah ada di catatan Project. Audit duplikasi: tidak ada judul kartu ganda antar panel; materi konsep terpusat di tiga tab Panduan. Tanpa SQL baru.</td></tr>
+            <tr><td class="mono">2026-12-05</td><td>Rev 90: Pembersihan Tuntas tahap 2. Sisa teks dan komentar Tuntas/VEGA TEMPUS di Panduan SQL, modul Integrasi API, dan komentar kode diganti dengan peran baru (Polaris One = Time Management, Altair Project Management = project). Kartu dan kode Tuntas dihapus total dari modul; yang tersisa hanya identifier database yang dipertahankan sengaja (nilai sumber/sistem pada tabel project dan integration_link, nama helper SQL) agar data lama tetap valid. Tanpa SQL baru.</td></tr>
+            <tr><td class="mono">2026-12-05</td><td>Rev 89: Pembersihan Tuntas tahap 1. Modul Integrasi API dipangkas dari sekitar 86 KB menjadi sekitar 46 KB: fungsi kirim/tarik/terima Tuntas, sinkron otomatis, biaya dan anggaran ke Ledger, kartu Tuntas, tombol Work Order/Task ke Tuntas dibuang. Yang tetap: impor Project dari Altair Project Management, Work Order/Task dari Project, kirim status, log, dan data lama (tabel integrasi tidak dihapus). Teks Panduan memakai peran baru: Polaris One = Time Management, Altair Project Management = project, Altair Auto = perawatan kendaraan. Tanpa SQL baru.</td></tr>
             <tr><td class="mono">2026-12-05</td><td>Rev 88: Grup Panduan dirapikan dari enam tab menjadi tiga: Panduan (Kadens Perawatan, 20 Istilah, panduan transaksi), Konsep (Konsep, Konsep Aplikasi, Interval Umum), dan Referensi (Siklus Hidup/Playbook, Dasar dan Regulasi termasuk ISO 9001:2026). Tidak ada isi yang dihapus: bagian digabung dalam satu halaman, dan tautan lama ke Interval Umum, Konsep Aplikasi, dan Siklus Hidup dialihkan ke tab baru lalu digulirkan ke bagiannya. Tanpa SQL baru.</td></tr>
             <tr><td class="mono">2026-12-05</td><td>Rev 87: OCR foto dan PDF di perangkat (menu Dokumen): membaca teks Indonesia dan Inggris dari foto nota, struk, atau halaman manual dan dari PDF pindai (PDF bertulisan dibaca langsung tanpa OCR), menampilkan teks yang dapat diedit, serta petunjuk tanggal, jumlah Rupiah, nomor part, dan odometer yang dapat disalin. Berkas tidak diunggah ke server; hanya pustaka dan data bahasa diunduh dari CDN publik dan tersimpan di peramban. Tidak ada data yang disimpan otomatis. Tanpa SQL baru.</td></tr>
             <tr><td class="mono">2026-12-05</td><td>Rev 86: Palet warna baru (pudar tetapi solid, tanpa garis putus) untuk timeline, chart, bar, donat, papan kartu, status dan item induk/anak: token warna status, seri grafik (6 warna) dan penanda dirancang ulang dengan kontras teks minimal 7:1 dan tanda grafik minimal 3:1; garis putus-putus diganti garis solid. Tata letak, font, tema dan viewport tidak berubah. Kadens Perawatan (Daily, Weekly, Monthly, Quarterly, Half Year, Annual) menjadi urutan langkah terhubung di menu Panduan, menggantikan daftar Ritme lama, lengkap dengan klausul ISO 9001, tombol Buka ke modul terkait, dan keluaran yang diharapkan terhadap Baseline; 20 Istilah Perawatan dipetakan ke fitur aplikasi; standar acuan diubah ke ISO 9001:2026 (wajib) pada Playbook, Governance, Dasar dan Regulasi. Tanpa SQL baru.</td></tr>
@@ -8374,8 +8382,8 @@ function copySqlUsageOdometer(){
 function copySqlProjectIntegrasi(){
   navigator.clipboard.writeText(document.getElementById('sqlBlockProjectIntegrasi').textContent).catch(()=>{});
 }
-function copySqlTuntasAlign(){
-  navigator.clipboard.writeText(document.getElementById('sqlBlockTuntasAlign').textContent).catch(()=>{});
+function copySqlPolarisAlign(){
+  navigator.clipboard.writeText(document.getElementById('sqlBlockPolarisAlign').textContent).catch(()=>{});
 }
 function downloadAllSetupSql(){
   const box = document.getElementById('setupBox');
@@ -10113,7 +10121,7 @@ async function loadWorkOrders(){
   renderWorkOrderPage();
 }
 
-// ID di depan judul (pola Tuntas: "KODE · Judul")
+// ID di depan judul (pola Polaris One: "KODE · Judul")
 function woIdTitle(w){
   return `<span class="idchip">${escapeHtml(w.nomor_wo || '&ndash;')}</span> &middot; <strong>${escapeHtml(w.judul)}</strong>`;
 }
@@ -10505,7 +10513,7 @@ const JC_PRIO_OPTIONS = [ ['rendah','Low'], ['normal','Medium'], ['tinggi','High
 function jcStatusLabel(status){
   return JC_STATUS_LABEL[status] || status;
 }
-// Progress mengikuti Tuntas: Completed = 100%, Cancelled tidak dihitung, Work Order = rata-rata Task aktif
+// Progress mengikuti Polaris One: Completed = 100%, Cancelled tidak dihitung, Work Order = rata-rata Task aktif
 function progressBarHtml(p){
   const v = Math.max(0, Math.min(100, Number(p) || 0));
   return `<div class="pbar" title="${v}%"><span style="width:${v}%"></span></div><div class="bsub" style="margin-top:2px;">${v}%</div>`;
@@ -19235,10 +19243,10 @@ window.REPORTS = {
 </script>
 <script>
 /* =====================================================================
-   Altair Auto · Integrasi API (Tuntas/VEGA TEMPUS & Altair Project Management)
+   Altair Auto · Integrasi API (Altair Project Management)
    + Project paket A##-Check / C##-Check / D##-Check
    Modul ini SAMA PERSIS di file asli & pratinjau. Akses data lokal lewat window.INT_ADAPTER.
-   WO (Work Order) = Activity Tuntas · Task (job_card) = Action Tuntas.
+   WO (Work Order) = Activity · Task (job_card) = Action (dikelola Polaris One).
    ===================================================================== */
 (function(){
 'use strict';
@@ -19246,22 +19254,18 @@ const A = () => window.INT_ADAPTER;
 const $ = id => document.getElementById(id);
 const esc = v => escapeHtml(v == null ? '' : String(v));
 const pad2 = n => String(n).padStart(2, '0');
-const todayYmd = () => { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
+
 const addDays = (ymd, n) => { const d = new Date(ymd + 'T00:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
 const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
 const lsSet = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
 const errText = e => (e && (e.message || e.error_description || e.code)) || String(e || 'error');
-const LABEL = { tuntas:'Tuntas / VEGA TEMPUS', groundwork:'Altair Project Management' };
-/* Okt 2026: VEGA TEMPUS digantikan Polaris One (pusat Activity & Action). Koneksi langsung ke Tuntas dipensiunkan: kartu, tombol kirim, dan sinkron otomatis
-   dimatikan. Kode dan data (integration_link, log) TIDAK dihapus; ubah ke false untuk mengaktifkan kembali. */
-const RETIRED = { tuntas:true };
+const LABEL = { groundwork:'Altair Project Management' };
 
-/* ---------- pemetaan nilai (Altair Auto ⇄ Tuntas ⇄ Altair Project Management) ---------- */
+/* ---------- pemetaan nilai (Altair Auto ⇄ Altair Project Management) ---------- */
 const WO_TO_T = { open:'Not Started', proses:'In Progress', tunda:'On Hold', selesai:'Completed', batal:'Cancelled' };
 const JC_TO_T = { belum:'Not Started', proses:'In Progress', tunda:'On Hold', selesai:'Completed', batal:'Cancelled' };
-const PR_TO_T = { rendah:'Low', normal:'Medium', tinggi:'High', kritis:'Critical', darurat:'Critical' };
+
 const rev = o => { const r = {}; Object.keys(o).forEach(k => { r[o[k]] = k; }); return r; };
-const T_TO_WO = rev(WO_TO_T), T_TO_JC = rev(JC_TO_T), T_TO_PR = { Low:'rendah', Medium:'normal', High:'tinggi', Critical:'kritis' };
 const GW_ST = { todo:'open', doing:'proses', hold:'tunda', done:'selesai', cancelled:'batal' };
 const ST_TO_GW = rev(GW_ST);
 const GW_PR = { rendah:'rendah', sedang:'normal', tinggi:'tinggi', kritis:'kritis' };
@@ -19272,7 +19276,6 @@ const STATUS_LABEL = { open:'Not Started', proses:'In Progress', tunda:'On Hold'
 
 /* ---------- konfigurasi (di perangkat ini; password TIDAK pernah disimpan) ---------- */
 const DEF = {
-  tuntas: { url:'', key:'', email:'' },
   groundwork: { url:'', key:'', email:'' }
 };
 function cfgRaw(){ try{ return JSON.parse(lsGet('ik_int_cfg') || '{}') || {}; }catch(e){ return {}; } }
@@ -19281,7 +19284,7 @@ function cfgSet(sys, patch){ const raw = cfgRaw(); raw[sys] = Object.assign({}, 
 
 /* ---------- state ---------- */
 const ST = {
-  user:{ tuntas:null, groundwork:null }, clients:{}, pf:undefined,
+  user:{ groundwork:null }, clients:{}, pf:undefined,
   links:[], logs:[], projects:[], items:[], dbOk:true, dbErr:'',
   gw:{ list:null, q:'', sel:null, tasks:[], form:null },
   rcv:{ open:false, rows:null }, openProject:null, busy:''
@@ -19309,22 +19312,11 @@ function need(sys){
 }
 
 /* tulis ke tabel orang lain; bila kolom tidak ada di sana, buang kolom itu lalu coba lagi */
-async function tryWrite(make, row){
-  const r = Object.assign({}, row);
-  for(let i = 0; i < 8; i++){
-    const res = await make(r);
-    if(!res.error) return res;
-    const msg = res.error.message || '';
-    const m = /Could not find the '([^']+)' column/i.exec(msg) || /column "?([a-z_0-9]+)"? of relation/i.exec(msg);
-    if(m && Object.prototype.hasOwnProperty.call(r, m[1])){ delete r[m[1]]; continue; }
-    return res;
-  }
-  return { data:null, error:{ message:'Terlalu banyak kolom yang tidak dikenali di tujuan.' } };
-}
+
 /* Hanya error “baris tidak ada” yang boleh jatuh ke insert; error lain (jaringan, 5xx, RLS, timeout) berstatus tidak pasti → jangan buat salinan baru */
-function isGone(e){ return !!e && (e.code === 'PGRST116' || /no rows|0 rows|JSON object requested|multiple \(or no\) rows/i.test(e.message || '')); }
-function ambiguous(r){ return !!(r && r.error && !isGone(r.error)); }
-const AMBIG = (what, r) => new Error(what + ': pembaruan gagal (' + errText(r.error) + ') — status di tujuan tidak pasti, jadi TIDAK dibuat salinan baru. Coba kirim ulang nanti.');
+
+
+
 
 /* ---------- data lokal ---------- */
 const vehicleById = id => (A().vehicles() || []).find(v => v.id === id);
@@ -19333,8 +19325,8 @@ const woList = () => A().workOrders() || [];
 const jcList = () => A().jobCards() || [];
 const woById = id => woList().find(w => w.id === id);
 const jcById = id => jcList().find(j => j.id === id);
-const linkOf = (ent, id, sys) => ST.links.find(l => l.entitas === ent && l.lokal_id === id && l.sistem === sys);
-const cleanTitle = t => String(t == null ? '' : t).replace(/^[A-Z]{2,5}-[A-Za-z0-9-]+\s·\s/, '');
+
+
 
 async function loadState(){
   ST.dbOk = true; ST.dbErr = '';
@@ -19342,12 +19334,7 @@ async function loadState(){
   try{ ST.logs = (await A().list('integration_log')).slice().sort((a, b) => String(b.waktu || b.created_at || '').localeCompare(String(a.waktu || a.created_at || ''))).slice(0, 40); }catch(e){ ST.logs = []; }
   try{ ST.projects = await A().list('project'); ST.items = await A().list('project_item'); }catch(e){ ST.projects = []; ST.items = []; ST.dbOk = false; ST.dbErr = ST.dbErr || errText(e); }
 }
-async function setLink(ent, id, sys, tabel, rid, kode, arah){
-  const body = { remote_tabel:tabel, remote_id:String(rid), remote_kode:kode || null, arah:arah || null, synced_at:new Date().toISOString() };
-  const ex = linkOf(ent, id, sys);
-  if(ex){ const r = await A().update('integration_link', ex.id, body); Object.assign(ex, r || body); }
-  else { const r = await A().insert('integration_link', Object.assign({ entitas:ent, lokal_id:id, sistem:sys }, body)); ST.links.push(r); }
-}
+
 async function logOp(sys, arah, operasi, jumlah, status, pesan){
   const row = { waktu:new Date().toISOString(), sistem:sys, arah, operasi, jumlah:jumlah || 0, status, pesan:pesan ? String(pesan).slice(0, 600) : null };
   ST.logs.unshift(row); ST.logs = ST.logs.slice(0, 40);
@@ -19359,218 +19346,25 @@ const restoreMsgs = () => { Object.keys(ST.msgs).forEach(id => { const m = ST.ms
 const clearMsgs = (...ids) => ids.forEach(id => { delete ST.msgs[id]; const el = $(id); if(el){ el.textContent = ''; el.className = 'msg'; } });
 const dbHint = () => ST.dbOk ? '' : ' (Tabel integrasi belum ada — jalankan SQL langkah 34 di Settings → Setup Database.)';
 
-/* ---------- Tuntas: kirim ---------- */
-async function tuntasPortfolio(cl){
-  if(ST.pf !== undefined) return ST.pf;
-  let id = null;
-  try{ const r = await cl.from('portfolios').select('id,name').ilike('name', '%automotive%').limit(1); if(!r.error && r.data && r.data[0]) id = r.data[0].id; }catch(e){}
-  ST.pf = id; return id;
-}
+
 function projLabel(p){
   if(!p) return '';
   if(['A', 'C', 'D'].indexOf(p.jenis_paket) >= 0 && p.nomor_paket != null) return p.jenis_paket + pad2(p.nomor_paket) + '-Check';
   return p.nama || 'Project';
 }
-async function tuntasEnsureProject(p, cl){
-  const lk = linkOf('project', p.id, 'tuntas');
-  const row = { name:projLabel(p) + (p.nama && p.nama !== projLabel(p) ? ' — ' + p.nama : ''), status:WO_TO_T[p.status] || 'Not Started', priority:PR_TO_T[p.prioritas] || 'Medium', start_date:p.tanggal_mulai || null, end_date:p.tanggal_selesai || null, progress:Number(p.progress) || 0, description:'Altair Auto ' + (p.nomor_project || '') + (p.tahun ? ' · ' + p.tahun : '') };
-  if(lk){
-    const r = await tryWrite(x => cl.from('projects').update(x).eq('id', lk.remote_id).select().single(), row);
-    if(!r.error && r.data) return lk.remote_id;
-    if(ambiguous(r)) throw AMBIG('Project ke Tuntas', r);
-  }
-  row.code = p.nomor_project || null;
-  const ins = await tryWrite(x => cl.from('projects').insert(x).select().single(), row);
-  if(ins.error) throw new Error('Project ke Tuntas: ' + errText(ins.error));
-  await setLink('project', p.id, 'tuntas', 'projects', ins.data.id, ins.data.code || row.code, 'kirim');
-  return ins.data.id;
-}
-/* Penanda teknis pada data Tuntas (BUKAN nama tampilan). Nilai aktif WIRE_ID dipertahankan 'aldebaracura' agar konektor/anggaran di VEGA TEMPUS
-   (yang memfilter source/ext_key itu) tidak terputus. Setelah VEGA TEMPUS memakai prompt pembaruan terbaru (menerima 'altairauto' dan 'aldebaracura'),
-   cukup ganti WIRE_ID menjadi 'altairauto': pembacaan selalu mengenali keduanya dan baris lama dimigrasi saat berikutnya diperbarui. */
-const WIRE_ID = 'aldebaracura', WIRE_IDS = ['altairauto', 'aldebaracura'];
-const wireKey = (s) => WIRE_ID + ':' + s;
-const wireKeys = (s) => WIRE_IDS.map(i => i + ':' + s);
-const isWireKey = (k) => WIRE_IDS.some(i => String(k || '').indexOf(i + ':') === 0);
-async function tuntasSendWO(wo, cl){
-  const v = vehicleById(wo.kendaraan_id), proj = wo.project_id ? ST.projects.find(p => p.id === wo.project_id) : null;
-  const remoteProj = proj ? await tuntasEnsureProject(proj, cl) : null;
-  const tasks = jcList().filter(j => j.work_order_id === wo.id);
-  const prog = wo.status === 'selesai' ? 100 : (typeof computeWoProgress === 'function' ? computeWoProgress(wo, tasks) : (Number(wo.progress) || 0));
-  const row = {
-    name:wo.judul, type:wo.sumber_jenis === 'program' ? 'Routine' : 'Project', priority:PR_TO_T[wo.prioritas] || 'Medium',
-    planned_start:wo.planned_start || null, planned_finish:wo.tanggal_target || null,
-    est_hours:wo.est_hours != null ? Number(wo.est_hours) : null, actual_hours:wo.actual_hours != null ? Number(wo.actual_hours) : null,
-    status:WO_TO_T[wo.status] || 'Not Started', progress:prog,
-    remarks:['Altair Auto ' + (wo.nomor_wo || ''), v ? vLabel(v) : '', wo.deskripsi, wo.sumber_label ? 'Sumber: ' + wo.sumber_label : ''].filter(Boolean).join(' · '),
-    completed_on:wo.status === 'selesai' ? String(wo.tanggal_selesai || todayYmd()).slice(0, 10) : null
-  };
-  const pf = await tuntasPortfolio(cl); if(pf) row.portfolio_id = pf;
-  if(remoteProj) row.project_id = remoteProj;
-  const ek = wireKey('wo:' + wo.id);
-  let lk = linkOf('wo', wo.id, 'tuntas'), rid = lk ? lk.remote_id : null, created = false;
-  if(!rid){
-    try{ const ex = await cl.from('activities').select('id,code').in('ext_key', wireKeys('wo:' + wo.id)).limit(1); if(!ex.error && ex.data && ex.data[0]) rid = ex.data[0].id; }catch(e){}
-  }
-  let data = null;
-  if(rid){
-    const r = await tryWrite(x => cl.from('activities').update(x).eq('id', rid).select().single(), Object.assign({ ext_key:ek }, row));
-    if(!r.error && r.data) data = r.data; else if(ambiguous(r)) throw AMBIG('Activity "' + wo.judul + '"', r); else rid = null;
-  }
-  if(!rid){
-    const ins = await tryWrite(x => cl.from('activities').insert(x).select().single(), Object.assign({ code:wo.nomor_wo || null, ext_key:ek }, row));
-    if(ins.error) throw new Error('Activity "' + wo.judul + '": ' + errText(ins.error));
-    data = ins.data; created = true;
-  }
-  await setLink('wo', wo.id, 'tuntas', 'activities', data.id, data.code || wo.nomor_wo, 'kirim');
-  return { id:data.id, created };
-}
-async function tuntasSendJC(j, wo, actId, cl){
-  const eff = j.status === 'selesai' ? 100 : (Number(j.progress) || 0);
-  const row = {
-    action_date:j.tanggal_aksi || wo.tanggal_target || wo.planned_start || todayYmd(), title:j.judul, activity_id:actId,
-    priority:PR_TO_T[j.prioritas || 'normal'] || 'Medium', start_time:j.jam_mulai || null, end_time:j.jam_selesai || null,
-    planned_min:j.planned_min != null ? Number(j.planned_min) : null, actual_min:j.actual_min != null ? Number(j.actual_min) : null,
-    status:JC_TO_T[j.status] || 'Not Started', progress:eff, result:j.hasil || null, blocker:j.kendala || null, next_action:j.tindakan_lanjut || null, time_cat:'Work'
-  };
-  const ek = wireKey('jc:' + j.id);
-  let lk = linkOf('task', j.id, 'tuntas'), rid = lk ? lk.remote_id : null, created = false;
-  if(!rid){
-    try{ const ex = await cl.from('daily_actions').select('id,code').in('ext_key', wireKeys('jc:' + j.id)).limit(1); if(!ex.error && ex.data && ex.data[0]) rid = ex.data[0].id; }catch(e){}
-  }
-  let data = null;
-  if(rid){
-    const r = await tryWrite(x => cl.from('daily_actions').update(x).eq('id', rid).select().single(), Object.assign({ ext_key:ek }, row));
-    if(!r.error && r.data) data = r.data; else if(ambiguous(r)) throw AMBIG('Action "' + j.judul + '"', r); else rid = null;
-  }
-  if(!rid){
-    const ins = await tryWrite(x => cl.from('daily_actions').insert(x).select().single(), Object.assign({ code:j.nomor_jc || null, ext_key:ek }, row));
-    if(ins.error) throw new Error('Action "' + j.judul + '": ' + errText(ins.error));
-    data = ins.data; created = true;
-  }
-  await setLink('task', j.id, 'tuntas', 'daily_actions', data.id, data.code || j.nomor_jc, 'kirim');
-  return { id:data.id, created };
-}
-/* kirim sekumpulan Work Order (beserta Task-nya) */
-async function sendWorkOrders(woIds, boxId){
-  let cl; try{ cl = need('tuntas'); }catch(e){ say(boxId, 'err', errText(e)); return; }
-  const sum = { act:0, actNew:0, acn:0, acnNew:0, err:[] };
-  for(const id of woIds){
-    const wo = woById(id); if(!wo) continue;
-    try{
-      const r = await tuntasSendWO(wo, cl); sum.act++; if(r.created) sum.actNew++;
-      sigSet('wo:' + wo.id, woSig(wo));
-      for(const j of jcList().filter(x => x.work_order_id === wo.id).sort((a, b) => (a.urutan || 0) - (b.urutan || 0))){
-        try{ const q = await tuntasSendJC(j, wo, r.id, cl); sum.acn++; if(q.created) sum.acnNew++; sigSet('jc:' + j.id, jcSig(j)); }catch(e){ sum.err.push(errText(e)); }
-      }
-    }catch(e){ sum.err.push(errText(e)); }
-  }
-  const ok = !sum.err.length;
-  const msg = sum.act + ' Activity (' + sum.actNew + ' baru) dan ' + sum.acn + ' Action (' + sum.acnNew + ' baru) dikirim ke Tuntas.' + (ok ? '' : ' Gagal: ' + sum.err.slice(0, 3).join(' | '));
-  await logOp('tuntas', 'kirim', 'WO→Activity, Task→Action', sum.act + sum.acn, ok ? 'ok' : 'sebagian', msg);
-  await A().reload(); say(boxId, ok ? 'ok' : 'err', msg + dbHint());
-  rerender();
-}
 
-/* ---------- Tuntas: tarik status & terima ---------- */
-async function fetchIn(cl, table, ids){
-  let out = [];
-  for(let i = 0; i < ids.length; i += 80){
-    const r = await cl.from(table).select('*').in('id', ids.slice(i, i + 80));
-    if(r.error) throw new Error(table + ': ' + errText(r.error));
-    out = out.concat(r.data || []);
-  }
-  return out;
-}
-async function tuntasPullStatus(boxId, silent){
-  let cl; try{ cl = need('tuntas'); }catch(e){ if(!silent) say(boxId, 'err', errText(e)); return 0; }
-  const wl = ST.links.filter(l => l.sistem === 'tuntas' && l.entitas === 'wo'), tl = ST.links.filter(l => l.sistem === 'tuntas' && l.entitas === 'task');
-  if(!wl.length && !tl.length){ if(!silent) say(boxId, 'info', 'Belum ada Work Order / Task yang terhubung ke Tuntas. Kirim dulu, atau terima Activity dari Tuntas.'); return 0; }
-  let changed = 0, missing = 0; const touchedW = [], touchedJ = [];
-  try{
-    const acts = await fetchIn(cl, 'activities', wl.map(l => l.remote_id)), acns = await fetchIn(cl, 'daily_actions', tl.map(l => l.remote_id));
-    for(const l of wl){
-      const r = acts.find(x => String(x.id) === String(l.remote_id)), wo = woById(l.lokal_id); if(!wo) continue;
-      if(!r){ missing++; continue; }
-      if(silent && sigGet('wo:' + wo.id) !== woSig(wo)) continue; /* ada perubahan lokal yang belum terkirim: menang lokal */
-      const patch = {}, st = T_TO_WO[r.status];
-      if(st && st !== wo.status){ patch.status = st; if(st === 'selesai' && !wo.tanggal_selesai) patch.tanggal_selesai = new Date().toISOString(); }
-      const pr = r.status === 'Completed' ? 100 : Math.max(0, Math.min(100, Math.round(Number(r.progress) || 0)));
-      const lp = typeof computeWoProgress === 'function' ? computeWoProgress(wo, jcList().filter(x => x.work_order_id === wo.id)) : (Number(wo.progress) || 0);
-      if(pr !== lp || pr !== (Number(wo.progress) || 0)){ if(pr !== lp || (patch.status && patch.status !== wo.status)) patch.progress = pr; }
-      if(r.actual_hours != null && Number(r.actual_hours) !== Number(wo.actual_hours)) patch.actual_hours = Number(r.actual_hours);
-      if(r.est_hours != null && Number(r.est_hours) !== Number(wo.est_hours)) patch.est_hours = Number(r.est_hours);
-      if(Object.keys(patch).length){ await A().update('work_order', wo.id, patch); changed++; touchedW.push(wo.id); }
-    }
-    for(const l of tl){
-      const r = acns.find(x => String(x.id) === String(l.remote_id)), j = jcById(l.lokal_id); if(!j) continue;
-      if(!r){ missing++; continue; }
-      if(silent && sigGet('jc:' + j.id) !== jcSig(j)) continue;
-      const patch = {}, st = T_TO_JC[r.status];
-      if(st && st !== j.status) patch.status = st;
-      const pr = r.status === 'Completed' ? 100 : Math.max(0, Math.min(100, Math.round(Number(r.progress) || 0)));
-      const lj = j.status === 'selesai' ? 100 : (Number(j.progress) || 0);
-      if(pr !== lj) patch.progress = pr;
-      if(r.actual_min != null && Number(r.actual_min) !== Number(j.actual_min)) patch.actual_min = Number(r.actual_min);
-      if((r.result || null) !== (j.hasil || null) && r.result != null) patch.hasil = r.result;
-      if((r.blocker || null) !== (j.kendala || null) && r.blocker != null) patch.kendala = r.blocker;
-      if((r.next_action || null) !== (j.tindakan_lanjut || null) && r.next_action != null) patch.tindakan_lanjut = r.next_action;
-      if(Object.keys(patch).length){ await A().update('job_card', j.id, patch); changed++; touchedJ.push(j.id); }
-    }
-    const msg = changed + ' item diperbarui dari Tuntas' + (missing ? ' · ' + missing + ' tidak ditemukan lagi di Tuntas (mungkin dihapus di sana)' : '') + '.';
-    if(!silent) await logOp('tuntas', 'terima', 'tarik status & progress', changed, 'ok', msg);
-    if(changed){ await A().reload(); touchedW.forEach(id => { const w = woById(id); if(w) sigSet('wo:' + id, woSig(w)); }); touchedJ.forEach(id => { const j = jcById(id); if(j) sigSet('jc:' + id, jcSig(j)); }); }
-    if(silent){ if(changed) rerender(); return changed; }
-    say(boxId, 'ok', msg); rerender(); return changed;
-  }catch(e){ if(silent) return 0; await logOp('tuntas', 'terima', 'tarik status & progress', 0, 'gagal', errText(e)); say(boxId, 'err', errText(e)); return 0; }
-}
-async function rcvLoad(boxId){
-  let cl; try{ cl = need('tuntas'); }catch(e){ say(boxId, 'err', errText(e)); return; }
-  ST.rcv.open = true; ST.rcv.rows = null; renderSyncBar();
-  const r = await cl.from('activities').select('*').order('created_at', { ascending:false }).limit(300);
-  if(r.error){ ST.rcv.rows = []; renderSyncBar(); say(boxId, 'err', 'Activity Tuntas: ' + errText(r.error)); return; }
-  const have = new Set(ST.links.filter(l => l.sistem === 'tuntas' && l.entitas === 'wo').map(l => String(l.remote_id)));
-  ST.rcv.rows = (r.data || []).filter(x => !have.has(String(x.id)) && !isWireKey(x.ext_key));
-  renderSyncBar();
-}
-async function rcvImport(boxId){
-  const vid = ($('rcvVehicle') || {}).value;
-  const picks = Array.from(document.querySelectorAll('.rcv-pick:checked')).map(x => x.value);
-  if(!vid){ say(boxId, 'err', 'Pilih kendaraan tujuan dulu.'); return; }
-  if(!picks.length){ say(boxId, 'err', 'Centang minimal satu Activity.'); return; }
-  let cl; try{ cl = need('tuntas'); }catch(e){ say(boxId, 'err', errText(e)); return; }
-  let nWo = 0, nJc = 0; const errs = [];
-  for(const rid of picks){
-    const a = (ST.rcv.rows || []).find(x => String(x.id) === String(rid)); if(!a) continue;
-    try{
-      const wo = await A().insert('work_order', {
-        kendaraan_id:vid, judul:cleanTitle(a.name) || 'Activity Tuntas', deskripsi:a.remarks || null,
-        status:T_TO_WO[a.status] || 'open', prioritas:T_TO_PR[a.priority] || 'normal',
-        planned_start:a.planned_start || null, tanggal_target:a.planned_finish || null,
-        est_hours:a.est_hours != null ? Number(a.est_hours) : null, actual_hours:a.actual_hours != null ? Number(a.actual_hours) : null,
-        progress:a.status === 'Completed' ? 100 : Math.round(Number(a.progress) || 0), tanggal_selesai:a.status === 'Completed' ? new Date().toISOString() : null,
-        sumber_jenis:'manual', sumber_label:'Diterima dari Tuntas ' + (a.code || '')
-      });
-      await setLink('wo', wo.id, 'tuntas', 'activities', a.id, a.code, 'terima'); nWo++;
-      const ar = await cl.from('daily_actions').select('*').eq('activity_id', a.id).order('action_date', { ascending:true });
-      let k = 0;
-      for(const d of (ar.data || [])){
-        const jc = await A().insert('job_card', {
-          work_order_id:wo.id, urutan:++k, judul:cleanTitle(d.title) || 'Action Tuntas', jenis_pekerjaan:'lainnya',
-          status:T_TO_JC[d.status] || 'belum', progress:d.status === 'Completed' ? 100 : Math.round(Number(d.progress) || 0), prioritas:T_TO_PR[d.priority] || 'normal',
-          tanggal_aksi:d.action_date || null, jam_mulai:d.start_time || null, jam_selesai:d.end_time || null,
-          planned_min:d.planned_min != null ? Number(d.planned_min) : null, actual_min:d.actual_min != null ? Number(d.actual_min) : null,
-          hasil:d.result || null, kendala:d.blocker || null, tindakan_lanjut:d.next_action || null
-        });
-        await setLink('task', jc.id, 'tuntas', 'daily_actions', d.id, d.code, 'terima'); nJc++;
-      }
-    }catch(e){ errs.push(errText(e)); }
-  }
-  const msg = nWo + ' Work Order dan ' + nJc + ' Task diterima dari Tuntas.' + (errs.length ? ' Gagal: ' + errs.slice(0, 2).join(' | ') : '');
-  await logOp('tuntas', 'terima', 'Activity→WO, Action→Task', nWo + nJc, errs.length ? 'sebagian' : 'ok', msg);
-  ST.rcv.open = false; ST.rcv.rows = null;
-  await A().reload(); renderSyncBar(); say(boxId, errs.length ? 'err' : 'ok', msg + dbHint());
-}
+
+
+
+
+
+/* kirim sekumpulan Work Order (beserta Task-nya) */
+
+
+
+
+
+
 
 /* ---------- Altair Project Management: cari Project, impor sebagai paket ---------- */
 const PKG_RE = /(?:^|[^A-Za-z0-9])([ACD])\s*[-_ ]?\s*(\d{1,3})\s*[-_ ]?\s*check\b/i;
@@ -19759,235 +19553,52 @@ async function projDelete(pid){
     renderProject(); say('projMsg', 'ok', 'Project dihapus.');
   }catch(e){ say('projMsg', 'err', errText(e)); }
 }
-async function projSendTuntas(pid){
-  const ids = woList().filter(w => w.project_id === pid).map(w => w.id);
-  if(!ids.length){ say('projMsg', 'info', 'Belum ada Work Order dari Project ini. Klik “Buat Work Order & Task” dulu.'); return; }
-  await sendWorkOrders(ids, 'projMsg');
-}
+
 
 /* ---------- UI: pembantu ---------- */
 const optVeh = (sel, blank) => (blank ? '<option value="">— pilih kendaraan —</option>' : '') + (A().vehicles() || []).map(v => `<option value="${esc(v.id)}"${v.id === sel ? ' selected' : ''}>${esc(vLabel(v))}</option>`).join('');
 const statusPill = st => `<span class="status-pill ${st === 'selesai' ? 'ok' : st === 'batal' ? 'danger' : st === 'open' ? 'muted' : ''}"><span class="dot"></span>${esc(STATUS_LABEL[st] || st)}</span>`;
 const bar = p => { const v = Math.max(0, Math.min(100, Number(p) || 0)); return `<div class="pbar" title="${v}%"><span style="width:${v}%"></span></div><div class="bsub" style="margin-top:2px;">${v}%</div>`; };
 function whoChip(sys){ return ST.user[sys] ? `<span class="status-pill ok"><span class="dot"></span>${esc(LABEL[sys])}: ${esc(ST.user[sys].email || 'masuk')}</span>` : `<span class="status-pill"><span class="dot"></span>${esc(LABEL[sys])}: belum masuk</span>`; }
-function rerender(){ try{ renderSyncBar(); }catch(e){} try{ if(typeof renderWorkOrderPage === 'function') renderWorkOrderPage(); }catch(e){} try{ if(typeof jcActiveWorkOrderId !== 'undefined' && jcActiveWorkOrderId && typeof renderJobCardPanel === 'function') renderJobCardPanel(); }catch(e){} }
+
 
 /* tombol kecil di baris WO / Task */
-function woBtn(w){
-  if(RETIRED.tuntas) return '';
-  const lk = linkOf('wo', w.id, 'tuntas');
-  return ` <button class="ghost" style="padding:4px 10px;font-size:12px;" title="${lk ? 'Sudah di Tuntas (' + esc(lk.remote_kode || '') + '). Klik untuk kirim ulang.' : 'Kirim sebagai Activity ke Tuntas'}" onclick="INTUI.sendWo('${w.id}')">${lk ? '&#10003; Tuntas ' + esc(lk.remote_kode || '') : '&#8599; Tuntas'}</button>`;
-}
-function jcBtn(j){
-  if(RETIRED.tuntas) return '';
-  const lk = linkOf('task', j.id, 'tuntas');
-  return ` <button class="ghost" style="padding:4px 10px;font-size:12px;" title="${lk ? 'Sudah di Tuntas (' + esc(lk.remote_kode || '') + ')' : 'Kirim sebagai Action ke Tuntas'}" onclick="INTUI.sendJc('${j.id}')">${lk ? '&#10003; Tuntas' : '&#8599; Tuntas'}</button>`;
-}
 
-/* ---------- Sinkron otomatis + biaya ke VEGA TEMPUS ---------- */
-const AUTO_DEF = { on:true, costs:true, budget:true, since:'' };
-function autoCfg(){ return Object.assign({}, AUTO_DEF, cfgRaw().auto || {}); }
-function autoSet(patch){ const raw = cfgRaw(); raw.auto = Object.assign({}, AUTO_DEF, raw.auto || {}, patch); lsSet('ik_int_cfg', JSON.stringify(raw)); }
-function sigMap(){ try{ return JSON.parse(lsGet('ik_int_sig') || '{}') || {}; }catch(e){ return {}; } }
-function sigGet(k){ return sigMap()[k]; }
-function sigSet(k, v){ const m = sigMap(); m[k] = v; lsSet('ik_int_sig', JSON.stringify(m)); }
-function sigDel(k){ const m = sigMap(); delete m[k]; lsSet('ik_int_sig', JSON.stringify(m)); }
-const sj = a => a.map(x => x == null ? '' : String(x)).join('|');
-const woSig = w => sj([w.status, w.progress, w.judul, w.prioritas, w.tanggal_target, w.planned_start, w.tanggal_selesai, w.est_hours, w.actual_hours, w.km_saat_selesai, w.deskripsi]);
-const jcSig = j => sj([j.status, j.progress, j.judul, j.prioritas, j.tanggal_aksi, j.jam_mulai, j.jam_selesai, j.planned_min, j.actual_min, j.hasil, j.kendala, j.tindakan_lanjut]);
-const costSig = w => sj([w.status, costOf(w), String(w.tanggal_selesai || '').slice(0, 10), w.judul, w.task_key]);
-const budSig = b => sj([b.kategori, b.frekuensi, b.jumlah, b.catatan]);
-const costOf = w => (Number(w.biaya_part) || 0) + (Number(w.biaya_jasa) || 0);
-const COST_CAT = { bbm:'Bahan bakar', servis_rutin:'Servis rutin', perbaikan_tak_terduga:'Perbaikan tak terduga', pajak_stnk:'Pajak & STNK', asuransi:'Asuransi', lainnya:'Lainnya' };
-const costCat = w => (window.USAGE && USAGE._fn) ? USAGE._fn.costCategory(w) : (w.task_key === 'quick_bbm' ? 'bbm' : 'servis_rutin');
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ST.auto = { t:null, running:false, again:false, last:0, msg:'', at:null, err:'', budgetMissing:false };
 
-/* Biaya Work Order selesai -> Ledger Tuntas (finance_entries, category Expense). Kolom ekstra dibuang otomatis bila belum ada di Tuntas. */
-async function tuntasSendCost(wo, cl){
-  const v = vehicleById(wo.kendaraan_id), cat = costCat(wo), amount = costOf(wo);
-  const row = {
-    entry_date:String(wo.tanggal_selesai || todayYmd()).slice(0, 10), category:'Expense',
-    instrument:'Kendaraan · ' + (v ? vLabel(v) : '') + ' · ' + (COST_CAT[cat] || cat), action:'Other', amount, currency:'IDR',
-    notes:['Altair Auto ' + (wo.nomor_wo || ''), wo.judul, 'Part Rp' + (Number(wo.biaya_part) || 0).toLocaleString('id-ID') + ' · Jasa Rp' + (Number(wo.biaya_jasa) || 0).toLocaleString('id-ID')].filter(Boolean).join(' · '),
-    strategy:cat,
-    source:WIRE_ID, vehicle:v ? vLabel(v) : null, plate:v ? (v.plat_nomor || null) : null, cost_category:cat, wo_code:wo.nomor_wo || null, ext_key:wireKey('cost:' + wo.id)
-  };
-  const lk = linkOf('cost', wo.id, 'tuntas');
-  if(lk){
-    const r = await tryWrite(x => cl.from('finance_entries').update(x).eq('id', lk.remote_id).select().single(), row);
-    if(!r.error && r.data){ await setLink('cost', wo.id, 'tuntas', 'finance_entries', r.data.id, wo.nomor_wo, 'kirim'); return { created:false }; }
-    if(ambiguous(r)) throw AMBIG('Biaya "' + wo.judul + '"', r);
-  }
-  const ins = await tryWrite(x => cl.from('finance_entries').insert(x).select().single(), row);
-  if(ins.error) throw new Error('Biaya "' + wo.judul + '": ' + errText(ins.error));
-  await setLink('cost', wo.id, 'tuntas', 'finance_entries', ins.data.id, wo.nomor_wo, 'kirim');
-  return { created:true };
-}
-async function tuntasDropCost(wo, cl){
-  const lk = linkOf('cost', wo.id, 'tuntas'); if(!lk) return false;
-  /* tautan (tombstone) dipertahankan sampai penghapusan di tujuan terkonfirmasi */
-  let dr; try{ dr = await cl.from('finance_entries').delete().eq('id', lk.remote_id); }catch(e){ throw new Error('Pembalikan biaya di Tuntas tidak terkonfirmasi (' + errText(e) + ') — tautan dipertahankan, coba lagi.'); }
-  if(dr && dr.error && !isGone(dr.error)) throw new Error('Pembalikan biaya di Tuntas gagal (' + errText(dr.error) + ') — tautan dipertahankan, coba lagi.');
-  await A().remove('integration_link', lk.id);
-  ST.links = ST.links.filter(l => l !== lk); return true;
-}
-/* Rencana anggaran (cost_budget_item) -> tabel vehicle_budgets di Tuntas (ada setelah prompt pembaruan VEGA TEMPUS dijalankan) */
-async function tuntasSendBudget(b, cl){
-  const v = vehicleById(b.kendaraan_id);
-  const annual = Number(b.jumlah || 0) * (b.frekuensi === 'bulanan' ? 12 : 1);
-  const row = { vehicle:v ? vLabel(v) : null, plate:v ? (v.plat_nomor || null) : null, category:b.kategori, frequency:b.frekuensi, amount:Number(b.jumlah) || 0, annual_amount:annual, currency:'IDR', notes:b.catatan || null, source:WIRE_ID, ext_key:wireKey('budget:' + b.id) };
-  const lk = linkOf('budget', b.id, 'tuntas');
-  if(lk){
-    const r = await tryWrite(x => cl.from('vehicle_budgets').update(x).eq('id', lk.remote_id).select().single(), row);
-    if(!r.error && r.data) return;
-    if(ambiguous(r)) throw AMBIG('Anggaran', r);
-  }
-  const ins = await tryWrite(x => cl.from('vehicle_budgets').insert(x).select().single(), row);
-  if(ins.error){ const e = new Error(errText(ins.error)); e.missing = /could not find the table|relation .* does not exist|schema cache/i.test(errText(ins.error)); throw e; }
-  await setLink('budget', b.id, 'tuntas', 'vehicle_budgets', ins.data.id, null, 'kirim');
-}
+
+
+
 /* Inspeksi -> Activity (Completed) + Action untuk tiap temuan */
-async function tuntasSendInspection(s, items, cl){
-  const v = vehicleById(s.kendaraan_id), d = String(s.tanggal || todayYmd()).slice(0, 10);
-  const row = {
-    name:'Inspeksi · ' + (v ? vLabel(v) : '') + ' · ' + d, type:'Routine', priority:s.hasil_umum === 'buruk' ? 'High' : 'Medium',
-    planned_start:d, planned_finish:d, status:'Completed', progress:100, completed_on:d,
-    remarks:['Altair Auto inspeksi', 'Hasil: ' + (s.hasil_umum || '-'), s.km_saat_inspeksi != null ? 'KM ' + s.km_saat_inspeksi : '', s.catatan_umum || ''].filter(Boolean).join(' · ')
-  };
-  const pf = await tuntasPortfolio(cl); if(pf) row.portfolio_id = pf;
-  const ek = wireKey('insp:' + s.id);
-  const lk = linkOf('inspeksi', s.id, 'tuntas'); let rid = lk ? lk.remote_id : null, data = null;
-  if(rid){ const r = await tryWrite(x => cl.from('activities').update(x).eq('id', rid).select().single(), row); if(!r.error && r.data) data = r.data; else if(ambiguous(r)) throw AMBIG('Inspeksi', r); else rid = null; }
-  if(!rid){
-    const ins = await tryWrite(x => cl.from('activities').insert(x).select().single(), Object.assign({ ext_key:ek }, row));
-    if(ins.error) throw new Error('Inspeksi: ' + errText(ins.error));
-    data = ins.data;
-  }
-  await setLink('inspeksi', s.id, 'tuntas', 'activities', data.id, data.code || null, 'kirim');
-  for(const it of items.filter(x => x.status && x.status !== 'baik')){
-    const arow = { action_date:d, title:'Tindak lanjut: ' + it.komponen, activity_id:data.id, priority:it.status === 'buruk' ? 'High' : 'Medium', status:'Not Started', progress:0, time_cat:'Work', result:it.catatan || null };
-    const ilk = linkOf('inspeksi_item', it.id, 'tuntas'); let ok = false;
-    if(ilk){ const r = await tryWrite(x => cl.from('daily_actions').update(x).eq('id', ilk.remote_id).select().single(), Object.assign({}, arow, { status:undefined, progress:undefined })); ok = !r.error; if(!ok && ambiguous(r)) continue; }
-    if(!ok){
-      const ins = await tryWrite(x => cl.from('daily_actions').insert(x).select().single(), Object.assign({ ext_key:wireKey('insi:' + it.id) }, arow));
-      if(!ins.error && ins.data) await setLink('inspeksi_item', it.id, 'tuntas', 'daily_actions', ins.data.id, ins.data.code || null, 'kirim');
-    }
-  }
-}
-function autoStatusText(){
-  const ac = autoCfg(), a = ST.auto;
-  if(!ac.on) return 'Sinkron otomatis: nonaktif.';
-  if(!ST.user.tuntas) return 'Sinkron otomatis: aktif, menunggu Anda masuk ke Tuntas.';
-  return 'Sinkron otomatis: aktif' + (a.at ? ' · terakhir ' + a.at.toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' }) + (a.msg ? ' — ' + a.msg : '') : '') + (a.err ? ' · ' + a.err : '');
-}
-async function autoCycle(reason, force){
-  if(RETIRED.tuntas) return;
-  const ac = autoCfg(); if(!ac.on || !window.INT_ADAPTER) return;
-  if(ST.auto.running){ ST.auto.again = true; return; }
-  if(!ST.user.tuntas){ try{ await window.INTUI.ensure(); }catch(e){} if(!ST.user.tuntas){ ST.auto.msg = ''; return; } }
-  ST.auto.running = true; ST.auto.err = '';
-  const sum = { wo:0, jc:0, cost:0, budget:0, insp:0, pulled:0 }, errs = [];
-  try{
-    const cl = need('tuntas');
-    if(!ac.since){ autoSet({ since:new Date().toISOString() }); }
-    const sp = Date.parse(autoCfg().since), since = isNaN(sp) ? Date.now() : sp;
-    const recent = x => { const t = Date.parse(x.updated_at || x.created_at || ''); return !isNaN(t) && t >= since; };
-    await loadState();
-    const wos = woList(), jcs = jcList();
-    for(const wo of wos){
-      const lk = linkOf('wo', wo.id, 'tuntas'); if(!lk && !recent(wo)) continue;
-      const tasks = jcs.filter(j => j.work_order_id === wo.id);
-      const wDirty = sigGet('wo:' + wo.id) !== woSig(wo), tDirty = tasks.filter(j => sigGet('jc:' + j.id) !== jcSig(j));
-      if(!wDirty && !tDirty.length) continue;
-      try{
-        const r = await tuntasSendWO(wo, cl); sigSet('wo:' + wo.id, woSig(wo)); sum.wo++;
-        for(const j of tasks.sort((a, b) => (a.urutan || 0) - (b.urutan || 0))){
-          if(!wDirty && sigGet('jc:' + j.id) === jcSig(j)) continue;
-          try{ await tuntasSendJC(j, wo, r.id, cl); sigSet('jc:' + j.id, jcSig(j)); sum.jc++; }catch(e){ errs.push(errText(e)); }
-        }
-      }catch(e){ errs.push(errText(e)); }
-    }
-    if(ac.costs){
-      for(const wo of wos){
-        const lk = linkOf('cost', wo.id, 'tuntas'), amt = costOf(wo);
-        if(wo.status !== 'selesai' || amt <= 0){ if(lk){ try{ if(await tuntasDropCost(wo, cl)){ sum.cost++; sigDel('cost:' + wo.id); } }catch(e){ errs.push(errText(e)); } } continue; }
-        if(!lk && !recent(wo) && !force) continue;
-        if(sigGet('cost:' + wo.id) === costSig(wo)) continue;
-        try{ await tuntasSendCost(wo, cl); sigSet('cost:' + wo.id, costSig(wo)); sum.cost++; }catch(e){ errs.push(errText(e)); }
-      }
-    }
-    if(ac.budget && A().costBudget && !ST.auto.budgetMissing){
-      for(const b of (A().costBudget() || [])){
-        if(sigGet('bud:' + b.id) === budSig(b)) continue;
-        try{ await tuntasSendBudget(b, cl); sigSet('bud:' + b.id, budSig(b)); sum.budget++; }
-        catch(e){ if(e.missing){ ST.auto.budgetMissing = true; await logOp('tuntas', 'kirim', 'rencana anggaran', 0, 'sebagian', 'Tuntas belum punya tabel vehicle_budgets — jalankan prompt pembaruan VEGA TEMPUS. Biaya aktual tetap dikirim ke Ledger.'); break; } errs.push(errText(e)); }
-      }
-    }
-    if(A().inspections){
-      const I = A().inspections() || { sessions:[], items:[] };
-      for(const s of I.sessions){
-        const lk = linkOf('inspeksi', s.id, 'tuntas'); if(!lk && !recent(s)) continue;
-        const its = I.items.filter(x => x.session_id === s.id), sg = sj([s.tanggal, s.hasil_umum, s.km_saat_inspeksi, s.catatan_umum, its.map(x => x.komponen + x.status).join(',')]);
-        if(sigGet('insp:' + s.id) === sg) continue;
-        try{ await tuntasSendInspection(s, its, cl); sigSet('insp:' + s.id, sg); sum.insp++; }catch(e){ errs.push(errText(e)); }
-      }
-    }
-    if(force || Date.now() - (ST.auto.lastPull || 0) > 20000){ ST.auto.lastPull = Date.now(); sum.pulled = await tuntasPullStatus(null, true) || 0; }
-    const parts = [];
-    if(sum.wo) parts.push(sum.wo + ' WO'); if(sum.jc) parts.push(sum.jc + ' Task'); if(sum.cost) parts.push(sum.cost + ' biaya'); if(sum.budget) parts.push(sum.budget + ' anggaran'); if(sum.insp) parts.push(sum.insp + ' inspeksi'); if(sum.pulled) parts.push(sum.pulled + ' diterima');
-    ST.auto.msg = parts.length ? parts.join(', ') : 'sudah sinkron';
-    ST.auto.at = new Date(); ST.auto.err = errs.length ? errs.length + ' gagal: ' + errs[0].slice(0, 90) : '';
-    if(parts.length || errs.length){
-      await logOp('tuntas', 'otomatis', 'sinkron otomatis (' + (reason || 'data') + ')', sum.wo + sum.jc + sum.cost + sum.budget + sum.insp + sum.pulled, errs.length ? 'sebagian' : 'ok', parts.join(', ') + (errs.length ? ' | ' + errs.slice(0, 2).join(' | ') : ''));
-    }
-  }catch(e){ ST.auto.err = errText(e).slice(0, 120); }
-  finally{
-    ST.auto.running = false; ST.auto.last = Date.now();
-    try{ renderSyncBar(); }catch(e){} try{ const el = $('intAutoStatus'); if(el) el.textContent = autoStatusText(); }catch(e){}
-    if(ST.auto.again){ ST.auto.again = false; scheduleAuto('lanjutan'); }
-  }
-}
-function scheduleAuto(reason, delay){
-  if(RETIRED.tuntas) return;
-  const ac = autoCfg(); if(!ac.on) return;
-  clearTimeout(ST.auto.t);
-  ST.auto.t = setTimeout(() => { autoCycle(reason).catch(() => {}); }, delay == null ? 1500 : delay);
-}
+
+
+
+
 
 /* ---------- UI: bilah sinkron di halaman Work Order ---------- */
-function renderSyncBar(){
-  const box = $('intSyncBar'); if(!box) return;
-  if(RETIRED.tuntas){ box.innerHTML = ''; return; }
-  const connected = !!ST.user.tuntas, vid = ST.syncVid || A().selectedVehicleId();
-  let html = `<div class="card"><div class="card-head"><h2>Sinkron manual Tuntas / VEGA TEMPUS</h2>${whoChip('tuntas')}</div>
-    <p class="hint">Work Order = <strong>Activity</strong>, Task = <strong>Action</strong>. ${connected ? 'Kirim memperbarui item yang sudah ada (tidak membuat ganda).' : 'Masuk dulu di kartu Tuntas di atas.'}</p>
-    <p class="hint" id="intAutoStatus2" style="margin:0 0 8px;">${esc(autoStatusText())}</p>
-    <div class="grid2"><div class="field"><label for="intSyncVeh">Kendaraan untuk kirim massal</label><select id="intSyncVeh" onchange="INTUI.syncVeh(this.value)">${optVeh(vid, true)}</select></div></div>
-    <div class="row-actions">
-      <button class="primary" onclick="INTUI.sendVehicle()"${connected ? '' : ' disabled'}>&#8599; Kirim WO &amp; Task kendaraan ini</button>
-      <button class="ghost" onclick="INTUI.pull()"${connected ? '' : ' disabled'}>&#8601; Tarik status &amp; progress</button>
-      <button class="ghost" onclick="INTUI.rcvOpen()"${connected ? '' : ' disabled'}>&#8681; Terima Activity dari Tuntas</button>
-    </div><div class="msg" id="intSyncMsg"></div>`;
-  if(ST.rcv.open){
-    html += `<div style="margin-top:12px;"><strong>Activity di Tuntas yang belum ada di Altair Auto</strong>`;
-    if(ST.rcv.rows == null) html += '<p class="hint">Memuat…</p>';
-    else if(!ST.rcv.rows.length) html += '<p class="hint">Tidak ada Activity baru untuk diterima.</p>';
-    else html += `<div class="table-scroll"><table class="reftable"><thead><tr><th></th><th>Activity</th><th>Status</th><th>Target</th></tr></thead><tbody>${ST.rcv.rows.map(a => `<tr><td><input type="checkbox" class="rcv-pick" value="${esc(a.id)}"></td><td><span class="idchip">${esc(a.code || '–')}</span> &middot; <strong>${esc(cleanTitle(a.name))}</strong></td><td>${esc(a.status || '')}${a.progress ? ' · ' + esc(Math.round(a.progress)) + '%' : ''}</td><td>${esc(a.planned_finish || '–')}</td></tr>`).join('')}</tbody></table></div>
-      <div class="grid2" style="margin-top:8px;"><div class="field"><label for="rcvVehicle">Simpan sebagai Work Order untuk kendaraan</label><select id="rcvVehicle">${optVeh(vid, true)}</select></div></div>
-      <div class="row-actions"><button class="primary" onclick="INTUI.rcvImport()">Impor yang dicentang</button><button class="ghost" onclick="INTUI.rcvClose()">Tutup</button></div>`;
-    if(ST.rcv.rows != null && !ST.rcv.rows.length) html += '<div class="row-actions"><button class="ghost" onclick="INTUI.rcvClose()">Tutup</button></div>';
-    html += '</div>';
-  }
-  box.innerHTML = html + '</div>';
-  restoreMsgs();
-}
+
 
 /* ---------- UI: Settings → Integrasi API ---------- */
 function sysCard(sys){
   const c = cfg(sys), u = ST.user[sys];
-  const sub = sys === 'tuntas'
-    ? 'Tujuan kirim/terima Work Order (Activity) &amp; Task (Action). Tuntas dibaca lewat akun Tuntas Anda (aturan keamanan baris Tuntas tetap berlaku).'
-    : 'Sumber Project paket A##/C##/D##-Check. Hanya Project yang boleh Anda akses di Altair Project Management yang terlihat.';
+  const sub = 'Sumber Project paket A##/C##/D##-Check. Hanya Project yang boleh Anda akses di Altair Project Management yang terlihat.';
   return `<div class="card"><div class="card-head"><h2>${esc(LABEL[sys])}</h2>${whoChip(sys)}</div>
     <p class="hint">${sub}</p>
     <div class="grid2">
@@ -19995,7 +19606,7 @@ function sysCard(sys){
       <div class="field"><label for="int_${sys}_key">Publishable (anon) key</label><input id="int_${sys}_key" value="${esc(c.key)}" placeholder="sb_publishable_…" autocomplete="off"></div>
     </div>
     <div class="grid2">
-      <div class="field"><label for="int_${sys}_email">Email akun ${sys === 'tuntas' ? 'Tuntas' : 'Altair Project Management'}</label><input id="int_${sys}_email" type="email" value="${esc(c.email)}" autocomplete="username"></div>
+      <div class="field"><label for="int_${sys}_email">Email akun Altair Project Management</label><input id="int_${sys}_email" type="email" value="${esc(c.email)}" autocomplete="username"></div>
       <div class="field"><label for="int_${sys}_pw">Password</label><input id="int_${sys}_pw" type="password" autocomplete="current-password" placeholder="${u ? '(sudah masuk)' : 'tidak disimpan di perangkat'}"></div>
     </div>
     <div class="row-actions">
@@ -20004,46 +19615,19 @@ function sysCard(sys){
       <button class="ghost" onclick="INTUI.test('${sys}')">Tes koneksi</button>
       <button class="ghost" onclick="INTUI.signOut('${sys}')"${u ? '' : ' disabled'}>Keluar</button>
     </div>
-    <div class="msg" id="intMsg_${sys}"></div>${sys === 'tuntas' ? areaCard() + autoCard() : ''}</div>`;
+    <div class="msg" id="intMsg_${sys}"></div></div>`;
 }
-function areaCard(){
-  return `<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
-    <h3 style="margin:0 0 6px;font-size:15px;">Life area &ldquo;Automotive&rdquo;</h3>
-    <p class="hint" style="margin:0 0 8px;">Activity yang dikirim ke Tuntas dimasukkan ke life area Automotive bila life area itu ada di akun Tuntas Anda. Tombol ini memeriksanya dan, bila belum ada, menambahkannya (🚗 Automotive — Ertiga, Picanto, sama dengan bawaan Tuntas). Tidak ada yang dihapus atau diubah. Cara manual di Tuntas: Plan → Life Areas → Add default life areas.</p>
-    <div class="row-actions"><button class="ghost" onclick="INTUI.areaOn()"${ST.user.tuntas ? '' : ' disabled'}>Aktifkan life area Automotive</button></div>
-    <div class="msg" id="intAreaMsg"></div></div>`;
-}
-function autoCard(){
-  const ac = autoCfg();
-  return `<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
-    <h3 style="margin:0 0 6px;font-size:15px;">Sinkron otomatis</h3>
-    <p class="hint" style="margin:0 0 8px;">Setelah Anda masuk, Altair Auto bertukar data dengan Tuntas sendiri: saat aplikasi dibuka, saat Work Order / Task dibuat atau status &amp; progress diubah, saat isi BBM / angin ban dicatat, dan saat inspeksi disimpan. Yang berubah di kedua sisi: perubahan lokal yang belum terkirim menang; selain itu status &amp; progress dari Tuntas diterima. Hanya item yang dibuat/diubah <strong>sejak diaktifkan</strong> (atau yang sudah terhubung) yang ikut, supaya riwayat lama tidak membanjiri Tuntas.</p>
-    <label style="display:flex;gap:8px;align-items:center;margin-bottom:6px;"><input type="checkbox" id="intAutoOn" ${ac.on ? 'checked' : ''} onchange="INTUI.autoToggle()"> Aktifkan sinkron otomatis</label>
-    <label style="display:flex;gap:8px;align-items:center;margin-bottom:6px;"><input type="checkbox" id="intAutoCosts" ${ac.costs ? 'checked' : ''} onchange="INTUI.autoToggle()"> Kirim biaya (BBM, angin, servis, perbaikan) ke Ledger VEGA TEMPUS sebagai pengeluaran kendaraan</label>
-    <label style="display:flex;gap:8px;align-items:center;margin-bottom:8px;"><input type="checkbox" id="intAutoBudget" ${ac.budget ? 'checked' : ''} onchange="INTUI.autoToggle()"> Kirim rencana anggaran kendaraan (Insight → Cost) ke tabel anggaran VEGA TEMPUS</label>
-    <p class="hint" id="intAutoStatus" style="margin:0 0 8px;">${esc(autoStatusText())}</p>
-    <div class="row-actions"><button class="primary" onclick="INTUI.syncNow()">Sinkronkan sekarang</button><button class="ghost" onclick="INTUI.autoHistory()">Sertakan riwayat lama</button></div>
-    <div class="msg" id="intAutoMsg"></div></div>`;
-}
+
+
 function renderSettings(){
   const box = $('intSettingsBox'); if(!box) return;
-  let own = ''; try{ own = lsGet('ik_sbUrl') || ''; }catch(e){}
   const logs = ST.logs.slice(0, 12);
-  box.innerHTML = sysCard('tuntas') + sysCard('groundwork') + '<div id="intSyncBar"></div><div id="intGwBox"></div>' + `
-  <div class="card"><div class="card-head"><h2>Tuntas membaca Altair Auto</h2></div>
-    <p class="hint">Arah sebaliknya: Tuntas punya konektor bawaan untuk Altair Auto yang membaca tabel <code>work_order</code> (→ Activity) dan <code>job_card</code> (→ Action) dari database Supabase Anda. Nama tabel tidak diubah, jadi konektor tetap bekerja.</p>
-    <div class="field"><label>URL database Altair Auto ini</label><input readonly value="${esc(own || '(belum terhubung — isi di “Hubungkan ke Database”)')}" onfocus="this.select()"></div>
-    <div class="table-scroll"><table class="reftable"><thead><tr><th>Tabel Altair Auto</th><th>Jadi di Tuntas</th><th>Kolom penting</th></tr></thead><tbody>
-      <tr><td><code>work_order</code> (WO)</td><td>Activity</td><td>judul→name · status · prioritas→priority · planned_start · tanggal_target→planned_finish · est_hours · actual_hours · progress</td></tr>
-      <tr><td><code>job_card</code> (Task)</td><td>Daily Action</td><td>judul→title · status · prioritas · tanggal_aksi→action_date · jam_mulai/jam_selesai · planned_min/actual_min · hasil/kendala/tindakan_lanjut</td></tr>
-    </tbody></table></div>
-    <p class="hint" style="margin-top:8px;"><strong>Pilih satu arah saja</strong> agar tidak ganda: bila konektor Tuntas sudah menarik Work Order, jangan juga memakai tombol “Kirim ke Tuntas” untuk Work Order yang sama (kirim memakai kode <code>WO-xxxx</code> + penanda <code>ext_key</code>, konektor memakai penandanya sendiri).</p>
-  </div>
+  box.innerHTML = sysCard('groundwork') + '<div id="intGwBox"></div>' + `
   <div class="card"><div class="card-head"><h2>Log sinkronisasi</h2><span class="count">${ST.logs.length}</span></div>
     ${logs.length ? `<div class="table-scroll"><table class="reftable"><thead><tr><th>Waktu</th><th>Sistem</th><th>Arah</th><th>Operasi</th><th>Hasil</th></tr></thead><tbody>${logs.map(l => `<tr><td>${esc(String(l.waktu || l.created_at || '').replace('T', ' ').slice(0, 16))}</td><td>${esc(l.sistem)}</td><td>${esc(l.arah)}</td><td>${esc(l.operasi)}</td><td>${l.status === 'ok' ? '<span class="status-pill ok"><span class="dot"></span>ok</span>' : '<span class="status-pill danger"><span class="dot"></span>' + esc(l.status) + '</span>'} <span class="bsub">${esc(l.pesan || '')}</span></td></tr>`).join('')}</tbody></table></div>` : '<p class="hint">Belum ada aktivitas sinkronisasi.</p>'}
     ${ST.dbOk ? '' : `<div class="msg show err">Tabel integrasi belum ada di database Anda. Buka Settings → Setup Database, jalankan SQL langkah 34 (atau seluruh file SQL lengkap), lalu muat ulang. Detail: ${esc(ST.dbErr)}</div>`}
   </div>`;
-  try{ renderSyncBar(); renderGw(); }catch(e){ console.warn(e); }
+  try{ renderGw(); }catch(e){ console.warn(e); }
   restoreMsgs();
 }
 
@@ -20126,7 +19710,6 @@ function projDetail(p){
     <div class="row-actions" style="margin-top:10px;">
       <button class="primary" onclick="INTUI.gen('${p.id}')">Buat Work Order &amp; Task</button>
       <button class="ghost" onclick="INTUI.recompute('${p.id}')">Hitung ulang progres</button>
-      ${RETIRED.tuntas ? '' : `<button class="ghost" onclick="INTUI.projTuntas('${p.id}')"${ST.user.tuntas ? '' : ' disabled'}>&#8599; Kirim ke Tuntas</button>`}
       ${p.sumber === 'groundwork' ? `<button class="ghost" onclick="INTUI.gwStatus('${p.id}')"${ST.user.groundwork ? '' : ' disabled'}>&#8599; Kirim status ke Altair Project Management</button>` : ''}
       <button class="danger" onclick="INTUI.projDelete('${p.id}')">${ST.confirmDel === p.id ? 'Yakin hapus?' : 'Hapus'}</button>
     </div><p class="hint">${nWo} Work Order terhubung. Induk → Work Order (Activity); sub-item → Task (Action). Progres Project dihitung dari Work Order &amp; Task.</p></div>`;
@@ -20142,64 +19725,32 @@ async function signInImpl(sys){
   if(r.error){ say(box, 'err', 'Gagal masuk: ' + errText(r.error)); return; }
   ST.user[sys] = r.data.user || (r.data.session && r.data.session.user) || { email:g('email') }; ST.pf = undefined;
   await logOp(sys, 'masuk', 'login', 0, 'ok', ST.user[sys].email);
-  renderSettings(); say(box, 'ok', 'Berhasil masuk ke ' + LABEL[sys] + ' sebagai ' + (ST.user[sys].email || g('email')) + '.'); renderSyncBar();
+  renderSettings(); say(box, 'ok', 'Berhasil masuk ke ' + LABEL[sys] + ' sebagai ' + (ST.user[sys].email || g('email')) + '.');
 }
 
 /* ---------- handler tombol (dipanggil dari HTML) ---------- */
 const guard = (id, fn) => async (...a) => { try{ await fn(...a); }catch(e){ say(id, 'err', errText(e)); } };
 window.INTUI = {
-  woBtn, jcBtn, renderSettings, renderSyncBar, renderProject,
-  async init(){ ST.initKey = A().connKey(); await Promise.all([RETIRED.tuntas ? null : restore('tuntas'), restore('groundwork')]); await loadState(); renderSettings(); renderSyncBar(); scheduleAuto('buka aplikasi', 800); },
+  woBtn(){ return ''; }, jcBtn(){ return ''; }, renderSettings, renderSyncBar(){}, auto(){}, renderProject,
+  async init(){ ST.initKey = A().connKey(); await restore('groundwork'); await loadState(); renderSettings(); },
   clearSync(){ clearMsgs('intSyncMsg', 'intRowMsg'); },
-  syncVeh(v){ ST.syncVid = v || null; renderSyncBar(); },
   async ensure(){ if(ST.initKey !== A().connKey()){ ST.initKey = A().connKey(); await this.init(); } },
   async refresh(){ await loadState(); },
-  areaOn: guard('intAreaMsg', async function(){
-    const cl = need('tuntas'); say('intAreaMsg', 'info', 'Memeriksa life area di Tuntas…');
-    const r = await cl.from('portfolios').select('id,name').ilike('name', '%automotive%').limit(1);
-    if(r.error) throw new Error(errText(r.error));
-    if(r.data && r.data[0]){ ST.pf = r.data[0].id; await logOp('tuntas', 'tes', 'life area Automotive', 0, 'ok', 'sudah ada'); say('intAreaMsg', 'ok', 'Life area “' + r.data[0].name + '” sudah ada di Tuntas. Activity yang dikirim atau diperbarui akan dimasukkan ke sana.'); return; }
-    const n = await cl.from('portfolios').select('id', { count:'exact', head:true });
-    const ins = await cl.from('portfolios').insert({ name:'Automotive', icon:'🚗', color:'#64748B', description:'Ertiga, Picanto', sort_order:(n && n.count) || 0 }).select('id,name').single();
-    if(ins.error) throw new Error(errText(ins.error));
-    ST.pf = ins.data.id; await logOp('tuntas', 'kirim', 'life area Automotive', 1, 'ok', 'dibuat');
-    say('intAreaMsg', 'ok', 'Life area “Automotive” dibuat di Tuntas. Activity yang dikirim atau diperbarui berikutnya masuk ke sana; Activity yang sudah terkirim sebelumnya tidak diubah sampai dikirim ulang.');
-  }),
   status(sys){ const u = ST.user[sys], c = cfg(sys); return { on:!!u, email:(u && u.email) || '', hasCfg:!!(c.url && c.key) }; },
-  async forget(sys){ const cl = client(sys); try{ if(cl) await cl.auth.signOut(); }catch(e){} ST.user[sys] = null; ST.pf = undefined; cfgSet(sys, { url:'', key:'', email:'' }); delete ST.clients[sys]; renderSettings(); renderSyncBar(); },
+  async forget(sys){ const cl = client(sys); try{ if(cl) await cl.auth.signOut(); }catch(e){} ST.user[sys] = null; ST.pf = undefined; cfgSet(sys, { url:'', key:'', email:'' }); delete ST.clients[sys]; renderSettings(); },
   save(sys){ const g = k => (($('int_' + sys + '_' + k) || {}).value || '').trim(); cfgSet(sys, { url:g('url').replace(/\/+$/, ''), key:g('key'), email:g('email') }); client(sys); say('intMsg_' + sys, 'ok', 'Pengaturan disimpan di perangkat ini (password tidak disimpan).'); },
   async signIn(sys){ try{ await signInImpl(sys); }catch(e){ say('intMsg_' + sys, 'err', errText(e)); } },
   async test(sys){
     const box = 'intMsg_' + sys;
     try{
-      const cl = need(sys), t = sys === 'tuntas' ? 'activities' : 'projects';
+      const cl = need(sys), t = 'projects';
       const r = await cl.from(t).select('id', { count:'exact', head:true });
       if(r.error) throw new Error(errText(r.error));
-      const m = LABEL[sys] + ' terhubung. ' + (sys === 'tuntas' ? 'Activity' : 'Project') + ' yang terbaca: ' + (r.count != null ? r.count : '?') + '.';
+      const m = LABEL[sys] + ' terhubung. ' + 'Project' + ' yang terbaca: ' + (r.count != null ? r.count : '?') + '.';
       await logOp(sys, 'tes', 'tes koneksi', r.count || 0, 'ok', m); say(box, 'ok', m);
     }catch(e){ await logOp(sys, 'tes', 'tes koneksi', 0, 'gagal', errText(e)); say(box, 'err', errText(e)); }
   },
-  async signOut(sys){ const cl = client(sys); try{ if(cl) await cl.auth.signOut(); }catch(e){} ST.user[sys] = null; ST.pf = undefined; renderSettings(); renderSyncBar(); say('intMsg_' + sys, 'info', 'Sudah keluar dari ' + LABEL[sys] + '.'); },
-  auto(reason){ scheduleAuto(reason); },
-  syncNow: guard('intAutoMsg', async function(){ say('intAutoMsg', 'info', 'Menyinkronkan…'); await autoCycle('manual', true); say('intAutoMsg', ST.auto.err ? 'err' : 'ok', autoStatusText()); }),
-  autoToggle(){ const g = id => !!(($(id) || {}).checked); autoSet({ on:g('intAutoOn'), costs:g('intAutoCosts'), budget:g('intAutoBudget'), since:autoCfg().since || new Date().toISOString() }); ST.auto.budgetMissing = false; const el = $('intAutoStatus'); if(el) el.textContent = autoStatusText(); if(autoCfg().on) scheduleAuto('diaktifkan', 300); },
-  autoHistory: guard('intAutoMsg', async function(){ autoSet({ since:'1970-01-01T00:00:00.000Z' }); say('intAutoMsg', 'info', 'Riwayat lama disertakan. Menyinkronkan…'); await autoCycle('riwayat', true); say('intAutoMsg', ST.auto.err ? 'err' : 'ok', autoStatusText()); }),
-  sendWo: guard('intRowMsg', async function(id){ await sendWorkOrders([id], 'intRowMsg'); }),
-  sendJc: guard('intRowMsg', async function(id){
-    const j = jcById(id), wo = j && woById(j.work_order_id); if(!j || !wo) return;
-    let cl; try{ cl = need('tuntas'); }catch(e){ say('intRowMsg', 'err', errText(e)); return; }
-    try{ const a = await tuntasSendWO(wo, cl); await tuntasSendJC(j, wo, a.id, cl); await logOp('tuntas', 'kirim', 'Task→Action', 1, 'ok', (j.nomor_jc || '') + ' → Action Tuntas'); await A().reload(); rerender(); say('intRowMsg', 'ok', (j.nomor_jc || 'Task') + ' dikirim ke Tuntas sebagai Action.'); }
-    catch(e){ say('intRowMsg', 'err', errText(e)); }
-  }),
-  sendVehicle: guard('intSyncMsg', async function(){
-    const vid = ST.syncVid || A().selectedVehicleId(), ids = woList().filter(w => w.kendaraan_id === vid).map(w => w.id);
-    if(!ids.length){ say('intSyncMsg', 'info', 'Kendaraan ini belum punya Work Order.'); return; }
-    await sendWorkOrders(ids, 'intSyncMsg');
-  }),
-  pull: guard('intSyncMsg', async function(){ await tuntasPullStatus('intSyncMsg'); }),
-  rcvOpen: guard('intSyncMsg', async function(){ await rcvLoad('intSyncMsg'); }),
-  rcvClose(){ ST.rcv.open = false; ST.rcv.rows = null; renderSyncBar(); },
-  rcvImport: guard('intSyncMsg', async function(){ await rcvImport('intSyncMsg'); }),
+  async signOut(sys){ const cl = client(sys); try{ if(cl) await cl.auth.signOut(); }catch(e){} ST.user[sys] = null; ST.pf = undefined; renderSettings(); say('intMsg_' + sys, 'info', 'Sudah keluar dari ' + LABEL[sys] + '.'); },
   gwFind: guard('gwMsg', async function(){ ST.gw.q = (($('gwQ') || {}).value || '').trim(); ST.gw.sel = null; ST.gw.form = null; if(!ST.gw.list) await gwSearch(); renderGw(); }),
   gwPick: guard('gwMsg', async function(id){ await gwPick(id); renderGw(); }),
   gwCancel(){ ST.gw.sel = null; ST.gw.form = null; renderGw(); },
@@ -20208,10 +19759,10 @@ window.INTUI = {
   yearPlan: guard('projMsg', createYearPlan), projManual: guard('projMsg', createProjectManual),
   projOpen(id){ ST.openProject = ST.openProject === id ? null : id; renderProject(); },
   projField: guard('projMsg', projField), projDelete: guard('projMsg', projDelete), itemAdd: guard('projMsg', addItem),
-  gen: guard('projMsg', generateWork), projTuntas: guard('projMsg', projSendTuntas),
+  gen: guard('projMsg', generateWork),
   recompute: guard('projMsg', async function(id){ await A().reload(); await recomputeProject(id); renderProject(); say('projMsg', 'ok', 'Progres Project dihitung ulang dari Work Order & Task.'); }),
   async openProjectPanel(){ clearMsgs('projMsg', 'gwMsg'); renderProject(); await this.ensure(); await loadState(); try{ for(const p of ST.projects) await recomputeProject(p.id); }catch(e){} renderProject(); },
-  _st:ST, _fn:{ autoCycle, woSig, jcSig, costSig, sigGet, sigSet, tuntasSendCost, tuntasSendInspection, tuntasSendBudget, autoCfg, detectPackage, treeOrder, projLabel, recomputeProject, generateWork, tuntasSendWO, tuntasSendJC, sendWorkOrders, tuntasPullStatus, gwImport, cfg }
+  _st:ST, _fn:{ detectPackage, treeOrder, projLabel, recomputeProject, generateWork, gwImport, cfg }
 };
 })();
 
@@ -21412,7 +20963,7 @@ boot().catch(e => { console.error('[ag] boot', e); try{ lock('error', { k:'err',
 /* ===== Connections hub (Settings) — gaya katalog koneksi: Browse / Connected / Manage =====
    Prinsip: hanya koneksi yang NYATA; yang belum dibangun diberi label "Segera hadir" tanpa tombol palsu.
    Tidak ada rahasia di browser: yang ditampilkan hanya status dan ID non-rahasia.
-   Kartu pengaturan lama (Database, AI, Tuntas, Altair Project Management, Polaris One) tidak ditulis ulang: node aslinya
+   Kartu pengaturan lama (Database, AI, Altair Project Management, Polaris One) tidak ditulis ulang: node aslinya
    dipindahkan ke jendela "Manage" (ID dan handler tetap), lalu dikembalikan ke penampungan tersembunyi saat ditutup. */
 (function(){
 'use strict';
@@ -21517,8 +21068,7 @@ function css(){
   '.cx-manage{border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--surface)}.cx-manage .card{margin-bottom:12px}' +
   '.cx-dz{border:1px solid var(--danger-bg);background:transparent;border-radius:12px;padding:12px}.cx-dz h3{color:var(--danger-ink)}' +
   '@media(max-width:480px){.cx-tabs button{padding:9px 8px;font-size:13px}.cx-card .cx-act{flex-wrap:wrap}}#cxStash{display:none}html.cx-lock{overflow:hidden}' +
-  '#intSettingsBox.cx-m-tuntas>:nth-child(2),#intSettingsBox.cx-m-tuntas>:nth-child(4){display:none}' +
-  '#intSettingsBox.cx-m-groundwork>:nth-child(1),#intSettingsBox.cx-m-groundwork>:nth-child(3),#intSettingsBox.cx-m-groundwork>:nth-child(5){display:none}';
+  '';
   D.head.appendChild(s);
 }
 
@@ -21541,11 +21091,11 @@ function moveIn(host, c){
     ST.moved.push({ node:n, parent:n.parentNode, next:n.nextSibling }); host.appendChild(n); ok++;
     if(n.tagName === 'DETAILS') n.setAttribute('open', '');
   });
-  var box = $('intSettingsBox'); if(box){ box.classList.remove('cx-m-tuntas', 'cx-m-groundwork'); if(c.mode) box.classList.add('cx-m-' + c.mode); }
+  var box = $('intSettingsBox'); if(box){ box.classList.remove('cx-m-groundwork'); if(c.mode) box.classList.add('cx-m-' + c.mode); }
   return ok;
 }
 function moveBack(){
-  var box = $('intSettingsBox'); if(box) box.classList.remove('cx-m-tuntas', 'cx-m-groundwork');
+  var box = $('intSettingsBox'); if(box) box.classList.remove('cx-m-groundwork');
   var st = stash();
   ST.moved.reverse().forEach(function(m){ try{ (m.parent && m.parent.isConnected ? m.parent : st).appendChild(m.node); }catch(e){ if(st) st.appendChild(m.node); } });
   ST.moved = [];
@@ -21554,7 +21104,7 @@ function moveBack(){
 /* ---------- tampilan ---------- */
 function pill(s){ return '<span class="status-pill ' + esc(s.k) + '"><span class="dot"></span>' + esc(s.t) + '</span>'; }
 function plannedPill(){ return '<span class="status-pill muted">Segera hadir</span>'; }
-var CX_COL = { notion:'#2b2b2b', database:'#0f6b8a', tuntas:'#8473b0', groundwork:'#5a4208', polaris:'#1f4d4f', ai:'#8473b0', altairordo:'#64748b', partscatalog:'#64748b' };
+var CX_COL = { notion:'#2b2b2b', database:'#0f6b8a', groundwork:'#5a4208', polaris:'#1f4d4f', ai:'#8473b0', altairordo:'#64748b', partscatalog:'#64748b' };
 function card(c){
   var s = c.planned ? null : c.status();
   var btn = c.planned
@@ -21702,7 +21252,7 @@ function mount(){
   /* judul/teks lama yang digantikan hub */
   [].forEach.call(pan.querySelectorAll(':scope > .sec-title, :scope > p'), function(e){
     var t = (e.textContent || '').trim();
-    if(t === 'Database' || t === 'Integrasi API' || /^Hubungkan Altair Auto dengan (Tuntas|Polaris)/.test(t)) e.hidden = true;
+    if(t === 'Database' || t === 'Integrasi API' || /^Hubungkan Altair Auto dengan Polaris/.test(t)) e.hidden = true;
   });
   var dbCard = [].filter.call(pan.querySelectorAll(':scope > .card'), function(e){ var h = e.querySelector('h2'); return h && h.textContent.trim() === 'Database'; })[0];
   if(dbCard){ dbCard.hidden = true; dbCard.setAttribute('data-cx-note', 'preview'); }
@@ -22371,7 +21921,7 @@ var KAD = [
   { t:'Bandingkan TCO dengan anggaran; susun anggaran tahun depan.', p:'biaya', tab:'Anggaran', iso:'9.1', i:[17] },
   { t:'Tinjauan manajemen: KPI terhadap Baseline, pencapaian tujuan, putuskan pertahankan, overhaul, atau ganti.', p:'kpi', tab:'Armada (semua)', iso:'9.3', i:[17,19] },
   { t:'Audit internal data: cek Kesehatan Data dan duplikasi.', p:'settings', tab:'Kesehatan', iso:'9.2', i:[] },
-  { t:'Cadangan arsip tahunan dan rencana perbaikan berkelanjutan untuk tahun depan.', p:'settings', tab:'Cadangan & Akun', iso:'10.3', i:[] } ] }
+  { t:'Cadangan arsip tahunan dan rencana perbaikan berkelanjutan untuk tahun depan.', p:'settings', tab:'Cadangan & Akun', iso:'10.1', i:[] } ] }
 ];
 
 var IST = [
@@ -22715,7 +22265,120 @@ show.__navx = o.__navx; show.__gtb = 1;
 window.showPanel = show;
 })();
 </script>
-<script id="verScript">window.ALTAIR_BUILD={version:'2.0',rev:88,date:'2026-12-05'};(function(){try{var b=window.ALTAIR_BUILD,e=document.getElementById('verBadge');if(!e)return;e.querySelector('.vb-ver').textContent='v'+b.version;e.querySelector('.vb-rev').textContent='Rev '+b.rev;var d=new Date(b.date+'T00:00:00'),t=isNaN(d)?b.date:d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});e.title='Altair Auto versi '+b.version+', revisi '+b.rev+' ('+t+')';}catch(_){}})();</script>
+<script id="isoScript">
+/* Altair Auto — Catatan Mutu ISO 9001:2026 (Rev 91). Empat jenis catatan dalam satu tabel iso_record (migration_rev91.sql):
+   peluang (6.1.3), perubahan (6.3), tinjauan manajemen (9.3), audit internal (9.2). Tidak pernah dihapus; salah catat dibatalkan.
+   Nomor sub-klausul menurut ringkasan Advisera; belum diverifikasi terhadap teks resmi ISO 9001:2026. */
+(function(){
+'use strict';
+if(window.ISOREC) return;
+var esc = function(s){ s = String(s == null ? '' : s); return s.replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); };
+function $(id){ return document.getElementById(id); }
+function db(){ try{ return (typeof sb !== 'undefined') ? sb : null; }catch(_){ return null; } }
+function today(){ return new Date().toISOString().slice(0, 10); }
+var J = {
+  peluang:   { n:'Peluang', kl:'6.1.3', hint:'Peluang perbaikan yang ingin dimanfaatkan (contoh: pakai part lebih awet, jadwal servis digabung). Risiko dicatat di Problem Analysis.', masukan:'Dasar atau sumber peluang', keputusan:'Keputusan (ambil atau tunda, alasannya)' },
+  perubahan: { n:'Perubahan', kl:'6.3', hint:'Perubahan terencana pada aplikasi atau cara kerja, misalnya naik Rev atau ganti pola servis. Centang daftar periksa sebelum mengubah.', masukan:'Alasan dan dampak perubahan', keputusan:'Keputusan dan rencana pemulihan' },
+  tinjauan:  { n:'Tinjauan manajemen', kl:'9.3', hint:'Catatan tinjauan Quarterly/Annual: masukan (KPI terhadap Baseline, temuan, risiko), keputusan, dan tindak lanjut.', masukan:'Masukan tinjauan (KPI, temuan, risiko)', keputusan:'Keputusan dan keluaran tinjauan' },
+  audit:     { n:'Audit internal', kl:'9.2', hint:'Tujuan, lingkup, temuan, dan hasil audit internal data atau proses.', masukan:'Tujuan dan lingkup audit', keputusan:'Temuan dan kesimpulan' }
+};
+var ORDER = ['peluang', 'perubahan', 'tinjauan', 'audit'];
+var CHECK = ['Backup lengkap Supabase sudah diunduh', 'SQL baru dijalankan berurutan dan hasil PERIKSA benar', 'Uji regresi dijalankan dan hijau', 'Lencana versi dicek setelah unggah', 'Rencana pemulihan (rollback) tersedia'];
+var ST = { rows:[], loaded:false, loading:false, missing:false, err:'', tab:'peluang', form:false, msg:'', msgT:'', busy:false };
+
+function msg(t, k){ ST.msg = t; ST.msgT = k || ''; }
+async function load(force){
+  var d = db(); if(!d){ ST.loaded = true; ST.err = 'Hubungkan database dulu.'; render(); return; }
+  if(ST.loading) return; if(ST.loaded && !force) return; ST.loading = true;
+  try{
+    var r = await d.from('iso_record').select('*').order('created_at', { ascending:false });
+    if(r.error){ ST.missing = /iso_record|relation|does not exist|schema cache/i.test(r.error.message || ''); ST.err = r.error.message || 'galat'; ST.rows = []; }
+    else { ST.rows = (r.data || []).slice().sort(function(a, b){ return String(b.tanggal || '').localeCompare(String(a.tanggal || '')) || String(b.created_at || '').localeCompare(String(a.created_at || '')); }); ST.err = ''; ST.missing = false; }
+  }catch(e){ ST.err = String(e && e.message || e); }
+  ST.loaded = true; ST.loading = false; render();
+}
+function rowsOf(j){ return ST.rows.filter(function(r){ return r.jenis === j; }); }
+function counts(j){ var a = rowsOf(j); return { all:a.length, open:a.filter(function(r){ return r.status === 'terbuka' || r.status === 'berjalan'; }).length }; }
+function chip(s){ var c = s === 'selesai' ? 'ok' : s === 'dibatalkan' ? 'neutral' : s === 'berjalan' ? 'info' : 'warn'; return '<span class="iso-chip iso-' + c + '">' + esc(s) + '</span>'; }
+function rowHtml(r){
+  var h = '<li class="iso-row" data-id="' + esc(r.id) + '"><div class="iso-top"><strong>' + esc(r.judul) + '</strong> ' + chip(r.status) + '</div><div class="iso-meta">' + esc(r.tanggal) + (r.klausul ? ' · klausul ' + esc(r.klausul) : '') + '</div>';
+  if(r.masukan) h += '<div class="iso-t"><span>' + esc(J[r.jenis].masukan) + '</span>' + esc(r.masukan) + '</div>';
+  if(r.keputusan) h += '<div class="iso-t"><span>' + esc(J[r.jenis].keputusan) + '</span>' + esc(r.keputusan) + '</div>';
+  if(r.tindak_lanjut) h += '<div class="iso-t"><span>Tindak lanjut</span>' + esc(r.tindak_lanjut) + '</div>';
+  if(r.status !== 'dibatalkan') h += '<div class="iso-act">' + (r.status !== 'selesai' ? '<button type="button" class="ghost" data-st="berjalan" data-id="' + esc(r.id) + '">Berjalan</button><button type="button" class="ghost" data-st="selesai" data-id="' + esc(r.id) + '">Selesai</button>' : '') + '<button type="button" class="ghost" data-st="dibatalkan" data-id="' + esc(r.id) + '">Batalkan</button></div>';
+  return h + '</li>';
+}
+function formHtml(){
+  var j = ST.tab, m = J[j];
+  var h = '<div class="iso-form"><div class="field"><label for="iso_judul">Judul</label><input id="iso_judul" maxlength="160"></div>'
+    + '<div class="grid2"><div class="field"><label for="iso_tgl">Tanggal</label><input id="iso_tgl" type="date" value="' + today() + '"></div><div class="field"><label for="iso_kl">Klausul</label><input id="iso_kl" value="' + esc(m.kl) + '" maxlength="20"></div></div>';
+  if(j === 'perubahan') h += '<fieldset class="iso-chk"><legend>Daftar periksa sebelum perubahan</legend>' + CHECK.map(function(c, i){ return '<label><input type="checkbox" class="iso-c" data-i="' + i + '"> ' + esc(c) + '</label>'; }).join('') + '</fieldset>';
+  h += '<div class="field"><label for="iso_masukan">' + esc(m.masukan) + '</label><textarea id="iso_masukan" rows="3"></textarea></div>'
+    + '<div class="field"><label for="iso_keputusan">' + esc(m.keputusan) + '</label><textarea id="iso_keputusan" rows="3"></textarea></div>'
+    + '<div class="field"><label for="iso_tl">Tindak lanjut</label><textarea id="iso_tl" rows="2"></textarea></div>'
+    + '<div class="row-actions"><button type="button" class="primary" id="iso_save"' + (ST.busy ? ' disabled' : '') + '>Simpan catatan</button><button type="button" class="ghost" id="iso_cancel">Batal</button></div></div>';
+  return h;
+}
+var CSS = '#isoRoot .iso-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#isoRoot .iso-tabs button{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}'
+ + '#isoRoot .iso-tabs button[aria-pressed="true"]{background:var(--info-bg);color:var(--info-ink);font-weight:700}'
+ + '#isoRoot .iso-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}#isoRoot .iso-row{background:var(--surface-2);border-radius:10px;padding:10px 12px;min-width:0}'
+ + '#isoRoot .iso-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#isoRoot .iso-meta{font-size:12px;color:var(--text-dim);margin:2px 0 6px}#isoRoot .iso-t{font-size:13px;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}#isoRoot .iso-t span{display:block;font-size:11px;color:var(--text-dim)}'
+ + '#isoRoot .iso-chip{font-size:11px;padding:1px 8px;border-radius:999px}#isoRoot .iso-ok{background:var(--ok-bg);color:var(--ok-ink)}#isoRoot .iso-warn{background:var(--warn-bg);color:var(--warn-ink)}#isoRoot .iso-info{background:var(--info-bg);color:var(--info-ink)}#isoRoot .iso-neutral{background:var(--neutral-bg);color:var(--neutral-ink)}'
+ + '#isoRoot .iso-act{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#isoRoot .iso-chk{border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin:8px 0}#isoRoot .iso-chk label{display:flex;gap:8px;align-items:flex-start;margin:4px 0;font-size:13px}'
+ + '#isoRoot textarea{width:100%;box-sizing:border-box}';
+function render(){
+  var root = $('isoRoot'); if(!root) return;
+  var j = ST.tab, m = J[j];
+  var h = '<p class="hint">Catatan mutu ringan untuk ISO 9001:2026: peluang, perubahan, tinjauan manajemen, dan audit internal. Catatan tidak dihapus; salah catat dibatalkan.</p><div class="iso-tabs" role="tablist">'
+    + ORDER.map(function(k){ var c = counts(k); return '<button type="button" role="tab" data-tab="' + k + '" aria-pressed="' + (k === j) + '">' + esc(J[k].n) + ' (' + c.open + '/' + c.all + ')</button>'; }).join('') + '</div>'
+    + '<p class="hint">' + esc(m.hint) + ' Klausul ' + esc(m.kl) + ' (nomor menurut ringkasan Advisera; belum dicek ke teks resmi).</p>';
+  if(ST.missing) h += '<div class="msg show err">Tabel iso_record belum ada. Jalankan migration_rev91.sql di Supabase.</div>';
+  else if(ST.err && ST.loaded) h += '<div class="msg show err">' + esc(ST.err) + '</div>';
+  if(ST.msg) h += '<div class="msg show ' + (ST.msgT === 'ok' ? 'ok' : 'err') + '" role="status">' + esc(ST.msg) + '</div>';
+  h += ST.form ? formHtml() : '<div class="row-actions"><button type="button" class="primary" id="iso_new"' + (ST.missing ? ' disabled' : '') + '>Catatan baru</button></div>';
+  var rs = rowsOf(j);
+  h += rs.length ? '<ul class="iso-list">' + rs.map(rowHtml).join('') + '</ul>' : (ST.loaded && !ST.missing && !ST.err ? '<p class="hint">Belum ada catatan ' + esc(m.n.toLowerCase()) + '.</p>' : '');
+  root.innerHTML = h;
+}
+function f(id){ var e = $(id); return e ? e.value.trim() : ''; }
+async function save(){
+  var d = db(); if(!d){ msg('Hubungkan database dulu.', 'err'); render(); return; }
+  var j = ST.tab, judul = f('iso_judul'); if(!judul){ msg('Isi judul catatan.', 'err'); render(); return; }
+  var masukan = f('iso_masukan');
+  if(j === 'perubahan'){ var chk = [].slice.call(document.querySelectorAll('#isoRoot .iso-c')).map(function(c){ return (c.checked ? '[x] ' : '[ ] ') + CHECK[+c.getAttribute('data-i')]; }).join('\n'); masukan = (masukan ? masukan + '\n\n' : '') + 'Daftar periksa:\n' + chk; }
+  ST.busy = true;
+  var r = await d.from('iso_record').insert([{ jenis:j, judul:judul, tanggal:f('iso_tgl') || today(), klausul:f('iso_kl') || null, masukan:masukan || null, keputusan:f('iso_keputusan') || null, tindak_lanjut:f('iso_tl') || null }]).select();
+  ST.busy = false;
+  if(r.error){ msg('Gagal menyimpan: ' + (r.error.message || ''), 'err'); render(); return; }
+  msg('Catatan tersimpan.', 'ok'); ST.form = false; await load(true);
+}
+async function setStatus(id, s){
+  var d = db(); if(!d) return; var r = await d.from('iso_record').update({ status:s }).eq('id', id);
+  if(r.error){ msg('Gagal mengubah status: ' + (r.error.message || ''), 'err'); render(); return; } msg('Status diperbarui.', 'ok'); await load(true);
+}
+function boot(){
+  var root = $('isoRoot'); if(!root || root.getAttribute('data-ready')) return; root.setAttribute('data-ready', '1');
+  if(!$('isoStyle')){ var st = document.createElement('style'); st.id = 'isoStyle'; st.textContent = CSS; document.head.appendChild(st); }
+  render();
+  root.addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return;
+    if(b.hasAttribute('data-tab')){ ST.tab = b.getAttribute('data-tab'); ST.form = false; ST.msg = ''; render(); return; }
+    if(b.id === 'iso_new'){ ST.form = true; ST.msg = ''; render(); return; }
+    if(b.id === 'iso_cancel'){ ST.form = false; render(); return; }
+    if(b.id === 'iso_save'){ save(); return; }
+    if(b.hasAttribute('data-st')){ setStatus(b.getAttribute('data-id'), b.getAttribute('data-st')); }
+  });
+  var panel = $('panel-dasar');
+  var go = function(){ load(false); };
+  if(typeof window.onShowHooks === 'object') {}
+  document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-p="dasar"],[data-p="guide"],[onclick*="dasar"]'); if(t) setTimeout(go, 400); });
+  if(panel && window.MutationObserver) new MutationObserver(function(){ if(!panel.hidden) go(); }).observe(panel, { attributes:true, attributeFilter:['hidden'] });
+}
+window.ISOREC = { load: load, render: render, _st: ST, jenis: J, check: CHECK };
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+<script id="verScript">window.ALTAIR_BUILD={version:'2.0',rev:92,date:'2026-12-05'};(function(){try{var b=window.ALTAIR_BUILD,e=document.getElementById('verBadge');if(!e)return;e.querySelector('.vb-ver').textContent='v'+b.version;e.querySelector('.vb-rev').textContent='Rev '+b.rev;var d=new Date(b.date+'T00:00:00'),t=isNaN(d)?b.date:d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});e.title='Altair Auto versi '+b.version+', revisi '+b.rev+' ('+t+')';}catch(_){}})();</script>
 <script>/* Rev 53: kalkulator biaya tetap vs variabel (Konsep > 7). Hanya hitung di layar, tidak menyimpan apa pun. */
 (function(){function n(v){return Number(String(v||'').replace(/\./g,'').replace(',','.').replace(/[^0-9.\-]/g,''))||0;}
 function f(x,d){return Number(x).toLocaleString('id-ID',{maximumFractionDigits:d==null?0:d});}
