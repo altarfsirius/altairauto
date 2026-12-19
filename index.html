@@ -7930,6 +7930,8 @@ Dimensi
             <tr><td class="mono">2026-10-28</td><td>Rev 10: layar iPhone tidak lagi memperbesar halaman sendiri saat mengetik (kolom isian berfont 16px di layar sentuh) dan kolom tanggal tidak melebihi lebar layar.</td></tr>
             <tr><td class="mono">2026-10-31</td><td>Rev 11: koneksi Tuntas / VEGA TEMPUS dipensiunkan (digantikan Polaris One); Task template Suzuki All New Ertiga bertambah 33 item dari buku servis Paket A&ndash;D dan tabel jadwal berkala 32 baris (bahasa Inggris, tanpa duplikat).</td></tr>
             <tr><td class="mono">2026-10-31</td><td>Rev 12: pilihan Work Type (jenis pekerjaan Task) dan kotak pencarian option box diubah ke bahasa Inggris (nilai data tidak berubah).</td></tr>
+            <tr><td class="mono">2026-12-19</td><td>Rev 103: kartu &ldquo;Penilaian Bengkel&rdquo; di Direktori Mitra (G3, ISO 9001 8.4.3): per bengkel dari kolom Bengkel pada Work Order: jumlah WO, tingkat tuntas (selesai dibanding selesai+batal), ketepatan terhadap tanggal target, rata-rata biaya jasa; angka tampil setelah minimal 3 WO selesai atau batal. Hanya membaca; tanpa SQL.</td></tr>
+            <tr><td class="mono">2026-12-19</td><td>Rev 102: kartu &ldquo;Libur dan Jadwal Bengkel&rdquo; di Plan Board: peringatan Work Order aktif (open, proses, tunda) yang tanggal rencananya jatuh pada hari libur atau cuti bersama dari kartu Kalender dan Libur, plus enam libur terdekat. Hanya menampilkan; tidak menggeser jadwal otomatis.</td></tr>
             <tr><td class="mono">2026-12-19</td><td>Rev 101: kartu &ldquo;Berita Otomotif&rdquo; (membaca Edge Function <code>ao-news</code> dengan daftar RSS milik pemilik; fungsi tidak menerima alamat dari pemanggil). Jadwal salat dibatalkan: aplikasi khusus bengkel. Teks kartu Kalender dan Libur dirapikan.</td></tr>
             <tr><td class="mono">2026-12-19</td><td>Rev 100: kartu &ldquo;Kalender dan Libur&rdquo; di Pengaturan &gt; Tentang Aplikasi: impor kalender .ics (berkas atau tautan), daftar libur nasional dan cuti bersama 2027 (ringkasan SKB), sepuluh acara berikutnya. Data hanya di browser ini; belum terhubung ke Plan Board.</td></tr>
             <tr><td class="mono">2026-12-19</td><td>Rev 99: kartu &ldquo;Peta Alur Data&rdquo; di Pengaturan &gt; Tentang Aplikasi: tujuh alur data antar-aplikasi (arah, isi, pemicu, pengaman), aturan tetap, dan daftar yang belum ada. Kartu rujukan; tidak mengubah data.</td></tr>
@@ -22944,7 +22946,79 @@ const orig = A.settings.render;
 A.settings.render = function(){ const out = orig.apply(this, arguments); try{ mount(); }catch(e){} return out; };
 })();
 </script>
-<script id="verScript">window.ALTAIR_BUILD={version:'3.0',rev:101,date:'2026-12-19'};(function(){try{var b=window.ALTAIR_BUILD,e=document.getElementById('verBadge');if(!e)return;e.querySelector('.vb-ver').textContent='v'+b.version;e.querySelector('.vb-rev').textContent='Rev '+b.rev;var d=new Date(b.date+'T00:00:00'),t=isNaN(d)?b.date:d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});e.title='Altair Auto versi '+b.version+', revisi '+b.rev+' ('+t+')';}catch(_){}})();</script>
+<script id="pbholScript">
+/* ===== Altair Auto · Libur di Plan Board (Rev 102) ===== */
+(function(){
+'use strict';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+function wos(){ try{ return typeof workOrders !== 'undefined' && Array.isArray(workOrders) ? workOrders : []; }catch(e){ return []; } }
+function plan(){ return wos().filter(w => w && (w.status === 'open' || w.status === 'proses' || w.status === 'tunda')).map(w => ({ w, d:String(w.planned_start || w.tanggal_target || '').slice(0, 10) })).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.d)); }
+function build(){
+  const cal = window.AC6 && AC6.cal; if(!cal) return null;
+  const today = ymd(new Date());
+  const hol = (cal.upcoming(200) || []).filter(e => e.k !== 'acara' && e.d >= today).slice(0, 6);
+  const clash = plan().map(x => ({ ...x, h:cal.isHoliday(x.d) })).filter(x => x.h && x.d >= today).sort((a, b) => a.d < b.d ? -1 : 1);
+  return { hol, clash, any:(cal.upcoming(1) || []).length > 0 };
+}
+function html(){
+  const b = build(); if(!b) return '';
+  const warn = b.clash.length ? `<div class="msg show warn" role="status" style="margin:8px 0;"><strong>${b.clash.length} Work Order terjadwal pada hari libur.</strong> Pertimbangkan menggeser tanggalnya.</div><ul style="margin:0;padding-left:18px;">${b.clash.slice(0, 8).map(x => `<li class="hint"><strong>${esc(x.d)}</strong> ${esc(x.w.judul || x.w.id)} <span class="hint">(${esc(x.h)})</span></li>`).join('')}</ul>` : '<p class="hint">Tidak ada Work Order terjadwal pada hari libur.</p>';
+  const list = b.hol.length ? '<p class="hint" style="margin:8px 0 2px;">Libur terdekat:</p><ul style="margin:0;padding-left:18px;">' + b.hol.map(e => `<li class="hint"><strong>${esc(e.d)}</strong> ${esc(e.t)} (${e.k === 'cuti' ? 'cuti bersama' : 'libur'})</li>`).join('') + '</ul>' : '<p class="hint">Belum ada daftar libur. Tambahkan di Pengaturan > Tentang Aplikasi > Kalender dan Libur.</p>';
+  return `<h2 style="margin:0 0 4px;font-size:18px;">Libur dan Jadwal Bengkel</h2><p class="hint">Mencocokkan jadwal Work Order aktif (open, proses, tunda) dengan hari libur yang Anda impor.</p>${warn}${list}`;
+}
+function render(){
+  const panel = document.getElementById('panel-planboard'); if(!panel) return;
+  let c = document.getElementById('pbHolCard');
+  if(!c){ c = document.createElement('div'); c.id = 'pbHolCard'; c.className = 'card'; c.style.marginTop = '12px'; const hdr = panel.querySelector('header'); if(hdr && hdr.nextSibling) panel.insertBefore(c, hdr.nextSibling); else panel.appendChild(c); }
+  try{ c.innerHTML = html(); c.hidden = !c.innerHTML; }catch(e){ c.hidden = true; }
+}
+function boot(){ const o = window.showPanel; if(typeof o === 'function' && !o.__pbhol){ const w = function(name){ const r = o.apply(this, arguments); if(name === 'planboard') setTimeout(render, 200); return r; }; w.__pbhol = 1; for(const k in o) try{ w[k] = o[k]; }catch(_){} window.showPanel = w; } }
+window.PBHOL = { render, build };
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 900)); else setTimeout(boot, 900);
+})();
+</script>
+<script id="bengkelScript">
+/* ===== Altair Auto · Penilaian Bengkel (Rev 103, G3, ISO 9001 8.4.3) ===== */
+(function(){
+'use strict';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const idr = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+const MIN = 3;
+function wos(){ try{ return typeof workOrders !== 'undefined' && Array.isArray(workOrders) ? workOrders : []; }catch(e){ return []; } }
+const day = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000 : null; };
+function stats(list){
+  const g = new Map();
+  for(const w of list){ const raw = String(w.bengkel || '').trim(); if(!raw) continue; const k = raw.toLowerCase().replace(/\s+/g, ' ');
+    if(!g.has(k)) g.set(k, { nama:raw, n:0, selesai:0, batal:0, aktif:0, tepat:0, adaTarget:0, jasa:[] });
+    const s = g.get(k); s.n++;
+    if(w.status === 'selesai'){ s.selesai++; const t = day(w.tanggal_target), d = day(w.tanggal_selesai); if(t != null && d != null){ s.adaTarget++; if(d <= t) s.tepat++; } const j = Number(w.biaya_jasa); if(Number.isFinite(j) && j > 0) s.jasa.push(j); }
+    else if(w.status === 'batal') s.batal++; else s.aktif++; }
+  return [...g.values()].map(s => ({ ...s, tuntas:(s.selesai + s.batal) ? s.selesai / (s.selesai + s.batal) : null, ketepatan:s.adaTarget ? s.tepat / s.adaTarget : null, jasaRata:s.jasa.length ? s.jasa.reduce((a, b) => a + b, 0) / s.jasa.length : null, cukup:(s.selesai + s.batal) >= MIN })).sort((a, b) => b.n - a.n);
+}
+const pct = v => v == null ? '-' : Math.round(v * 100) + '%';
+function html(){
+  const rows = stats(wos());
+  if(!rows.length) return '<h2 style="margin:0 0 4px;font-size:18px;">Penilaian Bengkel</h2><p class="hint">Belum ada Work Order dengan nama bengkel. Isi kolom Bengkel pada Work Order agar penilaian muncul.</p>';
+  const body = rows.map(s => `<tr><td><strong>${esc(s.nama)}</strong></td><td>${s.n}</td><td>${s.cukup ? pct(s.tuntas) : '<span class="hint">data kurang</span>'}</td><td>${s.cukup ? pct(s.ketepatan) : '<span class="hint">data kurang</span>'}</td><td>${s.jasaRata == null ? '-' : idr(s.jasaRata)}</td></tr>`).join('');
+  return `<h2 style="margin:0 0 4px;font-size:18px;">Penilaian Bengkel</h2>
+  <p class="hint">Evaluasi penyedia eksternal (ISO 9001 8.4.3) dari riwayat Work Order. Tingkat tuntas = selesai dibanding selesai ditambah batal. Ketepatan = selesai pada atau sebelum tanggal target. Angka baru tampil setelah minimal ${MIN} Work Order selesai atau batal per bengkel.</p>
+  <div class="table-scroll keep-scroll" tabindex="0" role="region" aria-label="Tabel, dapat digulir"><table class="reftable"><thead><tr><th>Bengkel</th><th>WO</th><th>Tingkat tuntas</th><th>Ketepatan</th><th>Rata-rata biaya jasa</th></tr></thead><tbody>${body}</tbody></table></div>
+  <p class="hint" style="margin-top:6px;">Ini indikator, bukan vonis: satu pekerjaan sulit bisa menurunkan angka. Nama bengkel yang dieja berbeda dihitung terpisah; samakan penulisannya di Work Order.</p>`;
+}
+function render(){
+  const panel = document.getElementById('panel-mitra'); if(!panel) return;
+  let c = document.getElementById('bkCard');
+  if(!c){ c = document.createElement('div'); c.id = 'bkCard'; c.className = 'card'; c.style.marginTop = '12px'; panel.appendChild(c); }
+  try{ c.innerHTML = html(); }catch(e){ c.innerHTML = '<p class="hint">Tidak dapat menyusun penilaian.</p>'; }
+}
+function boot(){ const o = window.showPanel; if(typeof o === 'function' && !o.__bk){ const w = function(name){ const r = o.apply(this, arguments); if(name === 'mitra') setTimeout(render, 250); return r; }; w.__bk = 1; for(const k in o) try{ w[k] = o[k]; }catch(_){} window.showPanel = w; } }
+window.BENGKEL = { stats, render };
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 1000)); else setTimeout(boot, 1000);
+})();
+</script>
+<script id="verScript">window.ALTAIR_BUILD={version:'3.0',rev:103,date:'2026-12-19'};(function(){try{var b=window.ALTAIR_BUILD,e=document.getElementById('verBadge');if(!e)return;e.querySelector('.vb-ver').textContent='v'+b.version;e.querySelector('.vb-rev').textContent='Rev '+b.rev;var d=new Date(b.date+'T00:00:00'),t=isNaN(d)?b.date:d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});e.title='Altair Auto versi '+b.version+', revisi '+b.rev+' ('+t+')';}catch(_){}})();</script>
 <script>/* Rev 53: kalkulator biaya tetap vs variabel (Konsep > 7). Hanya hitung di layar, tidak menyimpan apa pun. */
 (function(){function n(v){return Number(String(v||'').replace(/\./g,'').replace(',','.').replace(/[^0-9.\-]/g,''))||0;}
 function f(x,d){return Number(x).toLocaleString('id-ID',{maximumFractionDigits:d==null?0:d});}
