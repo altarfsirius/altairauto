@@ -7930,6 +7930,7 @@ Dimensi
             <tr><td class="mono">2026-10-28</td><td>Rev 10: layar iPhone tidak lagi memperbesar halaman sendiri saat mengetik (kolom isian berfont 16px di layar sentuh) dan kolom tanggal tidak melebihi lebar layar.</td></tr>
             <tr><td class="mono">2026-10-31</td><td>Rev 11: koneksi Tuntas / VEGA TEMPUS dipensiunkan (digantikan Polaris One); Task template Suzuki All New Ertiga bertambah 33 item dari buku servis Paket A&ndash;D dan tabel jadwal berkala 32 baris (bahasa Inggris, tanpa duplikat).</td></tr>
             <tr><td class="mono">2026-10-31</td><td>Rev 12: pilihan Work Type (jenis pekerjaan Task) dan kotak pencarian option box diubah ke bahasa Inggris (nilai data tidak berubah).</td></tr>
+            <tr><td class="mono">2026-12-19</td><td>Rev 98: kartu &ldquo;Rantai Metodologi&rdquo; pada tiap kasus Problem Analysis: status tujuh tahap (RCA, FEA, FMEA, PICA, Kaizen, Monitoring, PDCA) dengan penanda tahap terlewat dan langkah berikutnya, diagram Pareto RPN dari FMEA, dan peta DMAIC. Membaca data yang ada; tidak ada tabel atau SQL baru.</td></tr>
             <tr><td class="mono">2026-12-18</td><td>Rev 97: pilihan bahasa di Settings (Tentang Aplikasi): Bahasa Indonesia (campuran, bawaan) atau English untuk label inti menu, tab, judul kolom, dan tombol umum; ukuran huruf 11,5, 12,5, dan 13,5 px diseragamkan ke skala 12, 13, dan 14 px.</td></tr>
             <tr><td class="mono">2026-12-17</td><td>Rev 96: kartu Pengaturan &ldquo;Altair Project Management&rdquo; untuk pengirim <code>altair-project/1</code>: alamat penerima, saklar &ldquo;Kirim ke APM&rdquo; per project dengan peringatan jumlah item yang masuk antrean, kode project APM, daftar event gagal dengan &ldquo;Coba lagi&rdquo;, Jeda/Lanjutkan, &ldquo;Kirim sekarang&rdquo;, dan daftar kode (WOR/JCD) yang diterbitkan APM. Tidak ada pengiriman otomatis; rahasia tidak pernah diketik di aplikasi.</td></tr>
             <tr><td class="mono">2026-12-07</td><td>Rev 95 (v3.0): Rilis Jalur A, Altair Auto sebagai aplikasi sendiri. Teks PDF di OCR kini mempertahankan baris sehingga pendeteksi Rupiah bekerja per baris. Judul entri Dasar &amp; Regulasi tidak lagi ganda (kode tampil sekali). Nomor klausul perbaikan berkelanjutan pada entri ISO 9001:2026 dan tahap Monitoring Playbook diselaraskan ke 10.1 seperti Kadens. Versi aplikasi 3.0. Tanpa SQL baru; migration_rev91.sql (Catatan Mutu ISO) sudah dijalankan pada 7 Des. Nomor sub-klausul ISO 9001:2026 tetap belum dicocokkan dengan teks resmi.</td></tr>
@@ -22688,7 +22689,80 @@ const orig = A.settings.render;
 A.settings.render = function(){ const out = orig.apply(this, arguments); try{ mount(); }catch(e){} return out; };
 })();
 </script>
-<script id="verScript">window.ALTAIR_BUILD={version:'3.0',rev:97,date:'2026-12-18'};(function(){try{var b=window.ALTAIR_BUILD,e=document.getElementById('verBadge');if(!e)return;e.querySelector('.vb-ver').textContent='v'+b.version;e.querySelector('.vb-rev').textContent='Rev '+b.rev;var d=new Date(b.date+'T00:00:00'),t=isNaN(d)?b.date:d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});e.title='Altair Auto versi '+b.version+', revisi '+b.rev+' ('+t+')';}catch(_){}})();</script>
+<script id="chainScript">
+/* ===== Altair Auto · Rantai Metodologi Problem Analysis (Rev 98) =====
+   Menambah kartu per kasus: status tiap tahap (selesai / berikutnya / terlewat / menunggu), peringatan tahap terlewat,
+   Pareto RPN dari FMEA, dan peta DMAIC. Membaca data yang sudah ada; tidak menambah tabel dan tidak mengubah data. */
+(function(){
+'use strict';
+function G(n){ try{ return (new Function('return typeof ' + n + " !== 'undefined' ? " + n + ' : undefined'))(); }catch(e){ return undefined; } }
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const STEPS = [
+  { k:'rca',   n:1, l:'RCA',                  src:'rcaAnalyses',          why:'Temukan akar masalah (Fishbone, 5W1H, 5-Why) sebelum menilai risiko atau memilih tindakan.' },
+  { k:'fea',   n:2, l:'FEA',                  src:'feaItems',             why:'Petakan efek kegagalan dari akar masalah itu: apa yang rusak dan siapa yang terdampak.' },
+  { k:'fmea',  n:3, l:'FMEA',                 src:'fmeaRisks',            why:'Nilai Severity, Occurrence, Detection menjadi RPN agar prioritas tindakan berbasis angka.' },
+  { k:'pica',  n:4, l:'PICA',                 src:'picaItems',            why:'Tetapkan tindakan perbaikan dan pencegahan untuk risiko berprioritas tinggi.' },
+  { k:'kaizen',n:5, l:'Kaizen',               src:'kaizenItems',          why:'Catat perbaikan berkelanjutan agar hasilnya menjadi standar, bukan sekali pakai.' },
+  { k:'mon',   n:6, l:'Monitoring & Control', src:'monitoringParameters', why:'Tetapkan parameter dan batas kendali agar masalah yang sama terdeteksi dini.' },
+  { k:'pdca',  n:7, l:'PDCA',                 src:'pdcaCycles',           why:'Verifikasi hasil dengan siklus Plan-Do-Check-Act; ulangi bila masalah berlanjut.' }
+];
+const DMAIC = [
+  { l:'Define',  d:'Kasus dan gejala dirumuskan', need:[] },
+  { l:'Measure', d:'Efek kegagalan diukur (FEA)', need:['fea'] },
+  { l:'Analyze', d:'Akar masalah dan risiko (RCA, FMEA)', need:['rca','fmea'] },
+  { l:'Improve', d:'Tindakan dan perbaikan (PICA, Kaizen)', need:['pica','kaizen'] },
+  { l:'Control', d:'Kendali dan verifikasi (Monitoring, PDCA)', need:['mon','pdca'] }
+];
+function compute(pc){
+  const has = {}; STEPS.forEach(s => { const a = G(s.src); has[s.k] = Array.isArray(a) && a.some(x => x.problem_case_id === pc.id); });
+  const lastDone = STEPS.reduce((m, s) => has[s.k] ? s.n : m, 0);
+  let next = 0; for(const s of STEPS){ if(!has[s.k]){ next = s.n; break; } }
+  const st = {}; STEPS.forEach(s => { st[s.k] = has[s.k] ? 'selesai' : (s.n < lastDone ? 'terlewat' : (s.n === next ? 'berikutnya' : 'menunggu')); });
+  const gaps = STEPS.filter(s => st[s.k] === 'terlewat');
+  return { has, st, gaps, next, lastDone };
+}
+function pill(k){ return k === 'selesai' ? '<span class="status-pill ok">Selesai</span>' : k === 'berikutnya' ? '<span class="status-pill">Berikutnya</span>' : k === 'terlewat' ? '<span class="status-pill warn">Terlewat</span>' : '<span class="status-pill muted">Menunggu</span>'; }
+function pareto(pc){
+  const arr = G('fmeaRisks'); const rpnF = G('fmeaRpn');
+  if(!Array.isArray(arr) || typeof rpnF !== 'function') return '';
+  const rows = arr.filter(f => f.problem_case_id === pc.id).map(f => ({ n:f.komponen || '(tanpa nama)', v:rpnF(f) })).filter(r => r.v > 0).sort((a, b) => b.v - a.v).slice(0, 8);
+  if(!rows.length) return '<p class="hint">Pareto tampil setelah ada risiko FMEA dengan nilai S, O, D.</p>';
+  const tot = rows.reduce((s, r) => s + r.v, 0), mx = rows[0].v; let cum = 0;
+  return '<div style="display:grid;gap:6px;">' + rows.map(r => { cum += r.v; const pct = Math.round(cum / tot * 100);
+    return `<div style="display:grid;grid-template-columns:minmax(80px,32%) 1fr auto;gap:8px;align-items:center;"><span class="bsub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(r.n)}">${esc(r.n)}</span><span style="display:block;height:12px;border-radius:0 4px 4px 0;background:var(--accent);width:${Math.max(3, Math.round(r.v / mx * 100))}%;" aria-hidden="true"></span><span class="bsub" style="white-space:nowrap;">RPN ${r.v} · kum. ${pct}%</span></div>`; }).join('') + '</div><p class="hint" style="margin-top:6px;">Urutan menurun menurut RPN; “kum.” adalah persentase kumulatif. Tindakan PICA sebaiknya mengejar risiko di bagian atas dulu (aturan 80/20).</p>';
+}
+function card(pc){
+  const c = compute(pc);
+  const rows = STEPS.map(s => `<tr><td><strong>${s.n}. ${esc(s.l)}</strong></td><td>${pill(c.st[s.k])}</td><td class="hint">${esc(s.why)}</td></tr>`).join('');
+  const warn = c.gaps.length ? `<div class="msg show warn" style="margin:8px 0;">Tahap terlewat: <strong>${c.gaps.map(g => esc(g.l)).join(', ')}</strong>. Tahap sesudahnya sudah terisi, tetapi tahap ini belum. Lengkapi agar kesimpulan tidak bergantung pada asumsi.</div>` : '';
+  const nx = c.next ? STEPS[c.next - 1] : null;
+  const nxt = nx ? `<p class="hint" style="margin:8px 0;"><strong>Langkah berikutnya:</strong> ${nx.n}. ${esc(nx.l)}. ${esc(nx.why)}</p>` : '<p class="hint" style="margin:8px 0;">Seluruh tahap sudah terisi. Bila masalah berlanjut, ulangi siklus PDCA dan tinjau Pareto di bawah.</p>';
+  const dm = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;">' + DMAIC.map(p => { const ok = p.need.every(k => c.has[k]); const part = !ok && p.need.some(k => c.has[k]);
+    return `<div style="border:1px solid var(--border);border-radius:8px;padding:8px;"><strong>${esc(p.l)}</strong><div class="hint" style="margin:2px 0 4px;">${esc(p.d)}</div>${ok ? '<span class="status-pill ok">Lengkap</span>' : part ? '<span class="status-pill">Sebagian</span>' : '<span class="status-pill muted">Kosong</span>'}</div>`; }).join('') + '</div>';
+  return `<div class="card-head"><h2>Rantai Metodologi</h2><span class="status-pill${c.gaps.length ? ' warn' : (c.next ? '' : ' ok')}">${c.gaps.length ? 'Ada tahap terlewat' : (c.next ? 'Berjalan' : 'Lengkap')}</span></div>
+    <p class="hint">Alur kasus ini: Input (gejala) → Proses (RCA → FEA → FMEA → PICA) → Kendali (Kaizen → Monitoring → PDCA) → Output (standar dan pencegahan). Tahap yang terlewat ditandai agar urutan tetap presisi.</p>
+    ${warn}${nxt}
+    <div class="table-scroll keep-scroll" tabindex="0" role="region" aria-label="Tabel, dapat digulir"><table class="reftable"><thead><tr><th>Tahap</th><th>Status</th><th>Tujuan</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <h3 style="margin:12px 0 4px;font-size:14px;">Pareto risiko (RPN dari FMEA)</h3>${pareto(pc)}
+    <h3 style="margin:12px 0 4px;font-size:14px;">Peta DMAIC</h3>${dm}
+    <p class="hint" style="margin-top:6px;">DMAIC dipetakan dari data yang sama, jadi tidak ada isian tambahan. Untuk project, gunakan fase ini sebagai kerangka tinjauan.</p>`;
+}
+function mount(){
+  try{
+    const id = G('activeProblemCaseId'); if(!id) return;
+    const arr = G('problemCases'); const pc = Array.isArray(arr) && arr.find(p => p.id === id); if(!pc) return;
+    const sum = document.getElementById('pcSummaryCard'); if(!sum) return;
+    let c = document.getElementById('pcChainCard');
+    if(!c){ c = document.createElement('div'); c.id = 'pcChainCard'; c.className = 'card'; c.style.marginTop = '12px'; sum.insertAdjacentElement('afterend', c); }
+    c.innerHTML = card(pc);
+  }catch(e){}
+}
+const o = window.renderProblemCaseDetail;
+if(typeof o === 'function'){ window.renderProblemCaseDetail = function(){ const r = o.apply(this, arguments); mount(); return r; }; }
+window.PCCHAIN = { compute, card, mount };
+})();
+</script>
+<script id="verScript">window.ALTAIR_BUILD={version:'3.0',rev:98,date:'2026-12-19'};(function(){try{var b=window.ALTAIR_BUILD,e=document.getElementById('verBadge');if(!e)return;e.querySelector('.vb-ver').textContent='v'+b.version;e.querySelector('.vb-rev').textContent='Rev '+b.rev;var d=new Date(b.date+'T00:00:00'),t=isNaN(d)?b.date:d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});e.title='Altair Auto versi '+b.version+', revisi '+b.rev+' ('+t+')';}catch(_){}})();</script>
 <script>/* Rev 53: kalkulator biaya tetap vs variabel (Konsep > 7). Hanya hitung di layar, tidak menyimpan apa pun. */
 (function(){function n(v){return Number(String(v||'').replace(/\./g,'').replace(',','.').replace(/[^0-9.\-]/g,''))||0;}
 function f(x,d){return Number(x).toLocaleString('id-ID',{maximumFractionDigits:d==null?0:d});}
