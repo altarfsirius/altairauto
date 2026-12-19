@@ -7930,6 +7930,7 @@ Dimensi
             <tr><td class="mono">2026-10-28</td><td>Rev 10: layar iPhone tidak lagi memperbesar halaman sendiri saat mengetik (kolom isian berfont 16px di layar sentuh) dan kolom tanggal tidak melebihi lebar layar.</td></tr>
             <tr><td class="mono">2026-10-31</td><td>Rev 11: koneksi Tuntas / VEGA TEMPUS dipensiunkan (digantikan Polaris One); Task template Suzuki All New Ertiga bertambah 33 item dari buku servis Paket A&ndash;D dan tabel jadwal berkala 32 baris (bahasa Inggris, tanpa duplikat).</td></tr>
             <tr><td class="mono">2026-10-31</td><td>Rev 12: pilihan Work Type (jenis pekerjaan Task) dan kotak pencarian option box diubah ke bahasa Inggris (nilai data tidak berubah).</td></tr>
+            <tr><td class="mono">2026-12-19</td><td>Rev 100: kartu &ldquo;Kalender dan Libur&rdquo; di Pengaturan &gt; Tentang Aplikasi: impor kalender .ics (berkas atau tautan), daftar libur nasional dan cuti bersama 2027 (ringkasan SKB), sepuluh acara berikutnya. Data hanya di browser ini; belum terhubung ke Plan Board.</td></tr>
             <tr><td class="mono">2026-12-19</td><td>Rev 99: kartu &ldquo;Peta Alur Data&rdquo; di Pengaturan &gt; Tentang Aplikasi: tujuh alur data antar-aplikasi (arah, isi, pemicu, pengaman), aturan tetap, dan daftar yang belum ada. Kartu rujukan; tidak mengubah data.</td></tr>
             <tr><td class="mono">2026-12-19</td><td>Rev 98: kartu &ldquo;Rantai Metodologi&rdquo; pada tiap kasus Problem Analysis: status tujuh tahap (RCA, FEA, FMEA, PICA, Kaizen, Monitoring, PDCA) dengan penanda tahap terlewat dan langkah berikutnya, diagram Pareto RPN dari FMEA, dan peta DMAIC. Membaca data yang ada; tidak ada tabel atau SQL baru.</td></tr>
             <tr><td class="mono">2026-12-18</td><td>Rev 97: pilihan bahasa di Settings (Tentang Aplikasi): Bahasa Indonesia (campuran, bawaan) atau English untuk label inti menu, tab, judul kolom, dan tombol umum; ukuran huruf 11,5, 12,5, dan 13,5 px diseragamkan ke skala 12, 13, dan 14 px.</td></tr>
@@ -22812,7 +22813,89 @@ const orig = A.settings.render;
 A.settings.render = function(){ const out = orig.apply(this, arguments); try{ mount(); }catch(e){} return out; };
 })();
 </script>
-<script id="verScript">window.ALTAIR_BUILD={version:'3.0',rev:99,date:'2026-12-19'};(function(){try{var b=window.ALTAIR_BUILD,e=document.getElementById('verBadge');if(!e)return;e.querySelector('.vb-ver').textContent='v'+b.version;e.querySelector('.vb-rev').textContent='Rev '+b.rev;var d=new Date(b.date+'T00:00:00'),t=isNaN(d)?b.date:d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});e.title='Altair Auto versi '+b.version+', revisi '+b.rev+' ('+t+')';}catch(_){}})();</script>
+<script id="calScript">
+/* ===== Altair Auto · Kalender dan Libur (Rev 100) ===== */
+(function(){
+'use strict';
+const A = window.AC6; if(!A || !A.settings) return;
+const KEY = 'ik_cal';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const HOL = 'Libur nasional dan cuti bersama 2027 (ringkasan SKB 3 Menteri)';
+/* Dari pemberitaan SKB 15 Sep 2026; Waisak dan cuti bersama Mei ditulis berbeda antar sumber, jadi dikecualikan. Cocokkan dengan salinan SKB. */
+const H27 = [
+ ['2027-01-01','Tahun Baru 2027 Masehi','libur'],['2027-01-05','Isra Mikraj Nabi Muhammad saw.','libur'],['2027-02-05','Cuti bersama Tahun Baru Imlek','cuti'],
+ ['2027-02-06','Tahun Baru Imlek 2578','libur'],['2027-03-08','Hari Suci Nyepi','libur'],['2027-03-09','Cuti bersama Idulfitri','cuti'],
+ ['2027-03-10','Idulfitri 1448 H','libur'],['2027-03-11','Idulfitri 1448 H','libur'],['2027-03-12','Cuti bersama Idulfitri','cuti'],
+ ['2027-03-15','Cuti bersama Idulfitri','cuti'],['2027-03-25','Cuti bersama Wafat Yesus Kristus','cuti'],['2027-03-26','Wafat Yesus Kristus','libur'],
+ ['2027-03-28','Paskah','libur'],['2027-05-01','Hari Buruh Internasional','libur'],['2027-05-06','Kenaikan Yesus Kristus','libur'],
+ ['2027-05-17','Iduladha 1448 H','libur'],['2027-06-01','Hari Lahir Pancasila','libur'],['2027-06-06','Tahun Baru Islam 1449 H','libur'],
+ ['2027-08-15','Maulid Nabi Muhammad saw.','libur'],['2027-08-17','Proklamasi Kemerdekaan RI','libur'],['2027-12-24','Cuti bersama Natal','cuti'],
+ ['2027-12-25','Kelahiran Yesus Kristus','libur']
+];
+function load(){ try{ const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if(s && Array.isArray(s.sources)) return s; }catch(e){} return { sources:[] }; }
+function save(s){ try{ localStorage.setItem(KEY, JSON.stringify(s)); }catch(e){} }
+function parseICS(txt){
+  const lines = String(txt).replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, '').split('\n');
+  const out = []; let cur = null;
+  for(const ln of lines){
+    if(ln === 'BEGIN:VEVENT'){ cur = {}; continue; }
+    if(ln === 'END:VEVENT'){ if(cur && cur.d) out.push({ d:cur.d, t:cur.t || '(tanpa judul)', k:'acara', r:cur.r || '' }); cur = null; continue; }
+    if(!cur) continue;
+    const i = ln.indexOf(':'); if(i < 0) continue;
+    const name = ln.slice(0, i).split(';')[0].toUpperCase(), val = ln.slice(i + 1);
+    if(name === 'DTSTART'){ const m = val.match(/^(\d{4})(\d{2})(\d{2})/); if(m) cur.d = m[1] + '-' + m[2] + '-' + m[3]; }
+    else if(name === 'SUMMARY') cur.t = val.replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\n/gi, ' ').replace(/\\\\/g, '\\');
+    else if(name === 'RRULE') cur.r = val;
+  }
+  return out;
+}
+const ST = { msg:null };
+function upcoming(n){
+  const today = ymd(new Date()), all = [];
+  load().sources.forEach(s => s.events.forEach(e => { if(e.d >= today) all.push({ d:e.d, t:e.t, k:e.k, s:s.name }); }));
+  return all.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0).slice(0, n);
+}
+function card(){
+  const s = load(); const hasHol = s.sources.some(x => x.id === 'hol27');
+  const up = upcoming(10);
+  const src = s.sources.map(x => `<tr><td>${esc(x.name)}</td><td>${x.events.length}</td><td class="hint">${esc(x.when || '')}</td><td><button type="button" class="ghost" onclick="AC6.cal.remove('${esc(x.id)}')">Hapus</button></td></tr>`).join('') || '<tr><td colspan="4" class="hint">Belum ada sumber kalender.</td></tr>';
+  const rec = s.sources.some(x => x.events.some(e => e.r));
+  return `<div class="card-head"><h2>Tentang Aplikasi: Kalender dan Libur</h2><span class="status-pill${s.sources.length ? ' ok' : ' muted'}">${s.sources.length} sumber</span></div>
+  <p class="hint">Impor kalender (.ics) dari Google atau Outlook, pribadi maupun kantor, atau tambahkan daftar libur nasional. Data disimpan hanya di browser ini; tidak ada kata sandi dan tidak dikirim ke mana pun.</p>
+  ${ST.msg ? `<div class="msg show ${ST.msg.k === 'err' ? 'err' : 'ok'}" role="status">${esc(ST.msg.t)}</div>` : ''}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center;">
+    <label class="ghost" style="cursor:pointer;display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--border);border-radius:8px;">Impor berkas .ics<input type="file" accept=".ics,text/calendar" style="display:none" onchange="AC6.cal.file(this)"></label>
+    <button type="button" class="ghost" onclick="AC6.cal.holidays()" ${hasHol ? 'disabled' : ''}>Tambah libur nasional 2027</button>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;"><input id="calUrl" type="url" inputmode="url" placeholder="Tautan .ics (https:// atau webcal://)" aria-label="Tautan kalender .ics" style="flex:1;min-width:200px;"><button type="button" class="ghost" onclick="AC6.cal.url()">Ambil dari tautan</button></div>
+  <p class="hint">Tautan sering ditolak browser (aturan CORS Google dan Outlook). Bila gagal, unduh berkas .ics dari kalender Anda lalu impor berkasnya. Mengambil tautan tidak mengirim data Anda.</p>
+  <div class="table-scroll keep-scroll" tabindex="0" role="region" aria-label="Tabel, dapat digulir"><table class="reftable"><thead><tr><th>Sumber</th><th>Acara</th><th>Diimpor</th><th></th></tr></thead><tbody>${src}</tbody></table></div>
+  <h3 style="margin:12px 0 4px;font-size:14px;">Sepuluh berikutnya</h3>
+  ${up.length ? '<ul style="margin:0;padding-left:18px;">' + up.map(e => `<li class="hint"><strong>${esc(e.d)}</strong> ${esc(e.t)}${e.k !== 'acara' ? ' (' + (e.k === 'cuti' ? 'cuti bersama' : 'libur') + ')' : ''}</li>`).join('') + '</ul>' : '<p class="hint">Tidak ada acara mendatang.</p>'}
+  ${rec ? '<p class="hint" style="margin-top:6px;">Acara berulang (RRULE) hanya tampil pada tanggal pertamanya.</p>' : ''}
+  <p class="hint" style="margin-top:6px;">Daftar libur 2027 adalah ringkasan pemberitaan SKB 3 Menteri (15 Sep 2026). Waisak dan cuti bersama Mei sengaja tidak dimasukkan karena sumber berita berbeda; cocokkan dengan salinan SKB resmi. Jadwal salat dan berita belum tersedia.</p>`;
+}
+function render(){ const c = document.getElementById('calCard'); if(c) c.innerHTML = card(); }
+function add(id, name, events, when){ const s = load(); s.sources = s.sources.filter(x => x.id !== id); s.sources.push({ id, name, events, when }); save(s); }
+A.cal = {
+  async file(inp){ const f = inp.files && inp.files[0]; if(!f) return; try{ const ev = parseICS(await f.text()); if(!ev.length){ ST.msg = { k:'err', t:'Tidak ada acara (VEVENT) pada berkas ini.' }; } else { add('f:' + f.name, f.name, ev, ymd(new Date())); ST.msg = { k:'ok', t:ev.length + ' acara diimpor dari ' + f.name + '.' }; } }catch(e){ ST.msg = { k:'err', t:'Berkas tidak dapat dibaca.' }; } render(); },
+  async url(){ const el = document.getElementById('calUrl'); let u = (el && el.value || '').trim().replace(/^webcal:/i, 'https:'); if(!/^https:\/\//i.test(u)){ ST.msg = { k:'err', t:'Tautan harus berawalan https:// atau webcal://.' }; return render(); }
+    try{ const r = await fetch(u, { credentials:'omit' }); if(!r.ok) throw new Error('HTTP ' + r.status); const ev = parseICS(await r.text()); if(!ev.length){ ST.msg = { k:'err', t:'Tautan terbaca, tetapi tidak berisi acara.' }; } else { add('u:' + u, u.replace(/^https:\/\//, '').slice(0, 40), ev, ymd(new Date())); ST.msg = { k:'ok', t:ev.length + ' acara diambil.' }; } }
+    catch(e){ ST.msg = { k:'err', t:'Browser menolak mengambil tautan ini (kemungkinan aturan CORS). Unduh berkas .ics lalu impor berkasnya.' }; } render(); },
+  holidays(){ add('hol27', HOL, H27.map(h => ({ d:h[0], t:h[1], k:h[2], r:'' })), ymd(new Date())); ST.msg = { k:'ok', t:H27.length + ' tanggal libur dan cuti bersama ditambahkan.' }; render(); },
+  remove(id){ const s = load(); s.sources = s.sources.filter(x => x.id !== id); save(s); ST.msg = null; render(); },
+  isHoliday(d){ const s = load(); for(const x of s.sources) for(const e of x.events) if(e.d === d && e.k !== 'acara') return e.t; return null; },
+  upcoming, parse:parseICS
+};
+function mount(){ const root = document.getElementById('ac6SettingsRoot'); if(!root) return; let c = document.getElementById('calCard');
+  if(!c){ c = document.createElement('div'); c.id = 'calCard'; c.className = 'card'; c.style.marginTop = '12px'; root.appendChild(c); } render(); }
+const orig = A.settings.render;
+A.settings.render = function(){ const out = orig.apply(this, arguments); try{ mount(); }catch(e){} return out; };
+})();
+</script>
+<script id="verScript">window.ALTAIR_BUILD={version:'3.0',rev:100,date:'2026-12-19'};(function(){try{var b=window.ALTAIR_BUILD,e=document.getElementById('verBadge');if(!e)return;e.querySelector('.vb-ver').textContent='v'+b.version;e.querySelector('.vb-rev').textContent='Rev '+b.rev;var d=new Date(b.date+'T00:00:00'),t=isNaN(d)?b.date:d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});e.title='Altair Auto versi '+b.version+', revisi '+b.rev+' ('+t+')';}catch(_){}})();</script>
 <script>/* Rev 53: kalkulator biaya tetap vs variabel (Konsep > 7). Hanya hitung di layar, tidak menyimpan apa pun. */
 (function(){function n(v){return Number(String(v||'').replace(/\./g,'').replace(',','.').replace(/[^0-9.\-]/g,''))||0;}
 function f(x,d){return Number(x).toLocaleString('id-ID',{maximumFractionDigits:d==null?0:d});}
