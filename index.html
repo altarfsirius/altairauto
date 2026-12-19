@@ -7930,6 +7930,7 @@ Dimensi
             <tr><td class="mono">2026-10-28</td><td>Rev 10: layar iPhone tidak lagi memperbesar halaman sendiri saat mengetik (kolom isian berfont 16px di layar sentuh) dan kolom tanggal tidak melebihi lebar layar.</td></tr>
             <tr><td class="mono">2026-10-31</td><td>Rev 11: koneksi Tuntas / VEGA TEMPUS dipensiunkan (digantikan Polaris One); Task template Suzuki All New Ertiga bertambah 33 item dari buku servis Paket A&ndash;D dan tabel jadwal berkala 32 baris (bahasa Inggris, tanpa duplikat).</td></tr>
             <tr><td class="mono">2026-10-31</td><td>Rev 12: pilihan Work Type (jenis pekerjaan Task) dan kotak pencarian option box diubah ke bahasa Inggris (nilai data tidak berubah).</td></tr>
+            <tr><td class="mono">2026-12-19</td><td>Rev 101: kartu &ldquo;Berita Otomotif&rdquo; (membaca Edge Function <code>ao-news</code> dengan daftar RSS milik pemilik; fungsi tidak menerima alamat dari pemanggil). Jadwal salat dibatalkan: aplikasi khusus bengkel. Teks kartu Kalender dan Libur dirapikan.</td></tr>
             <tr><td class="mono">2026-12-19</td><td>Rev 100: kartu &ldquo;Kalender dan Libur&rdquo; di Pengaturan &gt; Tentang Aplikasi: impor kalender .ics (berkas atau tautan), daftar libur nasional dan cuti bersama 2027 (ringkasan SKB), sepuluh acara berikutnya. Data hanya di browser ini; belum terhubung ke Plan Board.</td></tr>
             <tr><td class="mono">2026-12-19</td><td>Rev 99: kartu &ldquo;Peta Alur Data&rdquo; di Pengaturan &gt; Tentang Aplikasi: tujuh alur data antar-aplikasi (arah, isi, pemicu, pengaman), aturan tetap, dan daftar yang belum ada. Kartu rujukan; tidak mengubah data.</td></tr>
             <tr><td class="mono">2026-12-19</td><td>Rev 98: kartu &ldquo;Rantai Metodologi&rdquo; pada tiap kasus Problem Analysis: status tujuh tahap (RCA, FEA, FMEA, PICA, Kaizen, Monitoring, PDCA) dengan penanda tahap terlewat dan langkah berikutnya, diagram Pareto RPN dari FMEA, dan peta DMAIC. Membaca data yang ada; tidak ada tabel atau SQL baru.</td></tr>
@@ -22875,7 +22876,7 @@ function card(){
   <h3 style="margin:12px 0 4px;font-size:14px;">Sepuluh berikutnya</h3>
   ${up.length ? '<ul style="margin:0;padding-left:18px;">' + up.map(e => `<li class="hint"><strong>${esc(e.d)}</strong> ${esc(e.t)}${e.k !== 'acara' ? ' (' + (e.k === 'cuti' ? 'cuti bersama' : 'libur') + ')' : ''}</li>`).join('') + '</ul>' : '<p class="hint">Tidak ada acara mendatang.</p>'}
   ${rec ? '<p class="hint" style="margin-top:6px;">Acara berulang (RRULE) hanya tampil pada tanggal pertamanya.</p>' : ''}
-  <p class="hint" style="margin-top:6px;">Daftar libur 2027 adalah ringkasan pemberitaan SKB 3 Menteri (15 Sep 2026). Waisak dan cuti bersama Mei sengaja tidak dimasukkan karena sumber berita berbeda; cocokkan dengan salinan SKB resmi. Jadwal salat dan berita belum tersedia.</p>`;
+  <p class="hint" style="margin-top:6px;">Daftar libur 2027 adalah ringkasan pemberitaan SKB 3 Menteri (15 Sep 2026). Waisak dan cuti bersama Mei sengaja tidak dimasukkan karena sumber berita berbeda; cocokkan dengan salinan SKB resmi. Berita ada di kartu Berita Otomotif.</p>`;
 }
 function render(){ const c = document.getElementById('calCard'); if(c) c.innerHTML = card(); }
 function add(id, name, events, when){ const s = load(); s.sources = s.sources.filter(x => x.id !== id); s.sources.push({ id, name, events, when }); save(s); }
@@ -22895,7 +22896,55 @@ const orig = A.settings.render;
 A.settings.render = function(){ const out = orig.apply(this, arguments); try{ mount(); }catch(e){} return out; };
 })();
 </script>
-<script id="verScript">window.ALTAIR_BUILD={version:'3.0',rev:100,date:'2026-12-19'};(function(){try{var b=window.ALTAIR_BUILD,e=document.getElementById('verBadge');if(!e)return;e.querySelector('.vb-ver').textContent='v'+b.version;e.querySelector('.vb-rev').textContent='Rev '+b.rev;var d=new Date(b.date+'T00:00:00'),t=isNaN(d)?b.date:d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});e.title='Altair Auto versi '+b.version+', revisi '+b.rev+' ('+t+')';}catch(_){}})();</script>
+<script id="newsScript">
+/* ===== Altair Auto · Berita Otomotif (Rev 101) ===== */
+(function(){
+'use strict';
+const A = window.AC6; if(!A || !A.settings) return;
+const KEY = 'ik_news', TTL = 15 * 60 * 1000;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const ST = { busy:false, msg:null };
+const ls = k => { try{ return localStorage.getItem(k) || ''; }catch(e){ return ''; } };
+function cache(){ try{ const c = JSON.parse(ls(KEY) || 'null'); if(c && Array.isArray(c.items)) return c; }catch(e){} return null; }
+function ago(t){ const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'baru saja' : m < 60 ? m + ' menit lalu' : Math.round(m / 60) + ' jam lalu'; }
+function card(){
+  const c = cache(), url = ls('ik_sbUrl');
+  const list = c && c.items.length ? '<ul style="margin:8px 0 0;padding-left:18px;">' + c.items.slice(0, 12).map(i => /^https:\/\//.test(i.link) ? `<li style="margin-bottom:4px;"><a href="${esc(i.link)}" target="_blank" rel="noopener noreferrer">${esc(i.title)}</a> <span class="hint">${esc(i.source)}${i.date ? ' · ' + esc(i.date) : ''}</span></li>` : '').join('') + '</ul>' : '<p class="hint">Belum ada berita dimuat.</p>';
+  return `<div class="card-head"><h2>Tentang Aplikasi: Berita Otomotif</h2><span class="status-pill${c ? ' ok' : ' muted'}">${c ? ago(c.t) : 'Belum dimuat'}</span></div>
+  <p class="hint">Judul berita otomotif dari sumber RSS yang Anda tetapkan sendiri di server (Edge Function <code>ao-news</code>). Tombol ini hanya membaca; tidak mengirim data Anda.</p>
+  ${ST.msg ? `<div class="msg show ${ST.msg.k === 'err' ? 'err' : 'ok'}" role="status">${esc(ST.msg.t)}</div>` : ''}
+  <div style="margin:8px 0;"><button type="button" class="ghost" onclick="AC6.news.load(true)" ${ST.busy || !url ? 'disabled' : ''}>${ST.busy ? 'Memuat…' : 'Muat berita'}</button>${url ? '' : ' <span class="hint">Hubungkan database dulu.</span>'}</div>
+  ${list}
+  <p class="hint" style="margin-top:8px;">Pemasangan satu kali: buat Edge Function <code>ao-news</code> di Supabase, tempel kode dari berkas <code>ao-news.index.ts</code>, lalu atur secret <code>NEWS_FEEDS</code> berisi alamat RSS https (pisahkan dengan koma).</p>`;
+}
+function render(){ const c = document.getElementById('newsCard'); if(c) c.innerHTML = card(); }
+A.news = {
+  async load(force){
+    const url = ls('ik_sbUrl').replace(/\/+$/, ''), key = ls('ik_sbKey');
+    const c = cache(); if(!force && c && Date.now() - c.t < TTL) return;
+    if(!url || !key){ ST.msg = { k:'err', t:'Database belum terhubung.' }; return render(); }
+    ST.busy = true; ST.msg = null; render();
+    try{
+      const r = await fetch(url + '/functions/v1/ao-news', { headers:{ apikey:key, authorization:'Bearer ' + key } });
+      if(r.status === 404) throw new Error('Fungsi ao-news belum dipasang di Supabase Anda.');
+      if(!r.ok) throw new Error('Fungsi menjawab ' + r.status + '.');
+      const j = await r.json();
+      if(!j.ok) throw new Error(j.error || 'Fungsi gagal.');
+      const items = (j.items || []).filter(i => i && typeof i.title === 'string' && /^https:\/\//.test(i.link || '')).slice(0, 20);
+      try{ localStorage.setItem(KEY, JSON.stringify({ t:Date.now(), items })); }catch(e){}
+      ST.msg = items.length ? { k:'ok', t:items.length + ' berita dimuat dari ' + (j.sources || 0) + ' sumber.' } : { k:'err', t:'Fungsi aktif tetapi tidak mengembalikan berita. Periksa alamat RSS di NEWS_FEEDS.' };
+    }catch(e){ ST.msg = { k:'err', t:(e && e.message) || 'Gagal memuat berita.' }; }
+    ST.busy = false; render();
+  },
+  items(){ const c = cache(); return c ? c.items : []; }
+};
+function mount(){ const root = document.getElementById('ac6SettingsRoot'); if(!root) return; let c = document.getElementById('newsCard');
+  if(!c){ c = document.createElement('div'); c.id = 'newsCard'; c.className = 'card'; c.style.marginTop = '12px'; root.appendChild(c); } render(); }
+const orig = A.settings.render;
+A.settings.render = function(){ const out = orig.apply(this, arguments); try{ mount(); }catch(e){} return out; };
+})();
+</script>
+<script id="verScript">window.ALTAIR_BUILD={version:'3.0',rev:101,date:'2026-12-19'};(function(){try{var b=window.ALTAIR_BUILD,e=document.getElementById('verBadge');if(!e)return;e.querySelector('.vb-ver').textContent='v'+b.version;e.querySelector('.vb-rev').textContent='Rev '+b.rev;var d=new Date(b.date+'T00:00:00'),t=isNaN(d)?b.date:d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});e.title='Altair Auto versi '+b.version+', revisi '+b.rev+' ('+t+')';}catch(_){}})();</script>
 <script>/* Rev 53: kalkulator biaya tetap vs variabel (Konsep > 7). Hanya hitung di layar, tidak menyimpan apa pun. */
 (function(){function n(v){return Number(String(v||'').replace(/\./g,'').replace(',','.').replace(/[^0-9.\-]/g,''))||0;}
 function f(x,d){return Number(x).toLocaleString('id-ID',{maximumFractionDigits:d==null?0:d});}
