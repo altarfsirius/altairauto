@@ -760,7 +760,7 @@ html.ip-dense [style*="font-size:10px"], html.ip-dense [style*="font-size:11px"]
   </div><!-- /panel-home -->
 
   <div id="panel-partlib" hidden>
-    <div class="crumb">Service <span class="sep">/</span> <span class="current">Part Library</span></div>
+    <div class="crumb">Parts <span class="sep">/</span> <span class="current">Part Library</span></div>
     <header style="margin-bottom:18px;">
       <h1 class="page-title">Part Library</h1>
       <p class="page-desc">Identitas part di satu tempat: nomor part, gambar, instruksi, umur pakai, dan kecocokan dengan jenis kendaraan (mis. kendaraan listrik tidak menerima busi atau oli mesin). Dari sini part dipasang per kendaraan dan dipesan sebelum jatuh tempo.</p>
@@ -778,7 +778,7 @@ html.ip-dense [style*="font-size:10px"], html.ip-dense [style*="font-size:11px"]
   </div>
 
   <div id="panel-planboard" hidden>
-    <div class="crumb">Service <span class="sep">/</span> <span class="current">Plan Board</span></div>
+    <div class="crumb">Rencana <span class="sep">/</span> <span class="current">Plan Board</span></div>
     <header style="margin-bottom:18px;">
       <h1 class="page-title">Maintenance Plan Board</h1>
       <p class="page-desc">Papan jadwal perawatan per Vehicle Type dan unit fisik: lane Week 1&ndash;5, Upcoming, Unscheduled, dan Overdue. Planned WO + Task dibuat hanya untuk kendaraan yang Auto-create-nya diaktifkan dan berwenang; jadwal boleh bergeser terbatas dan selalu tercatat.</p>
@@ -796,7 +796,7 @@ html.ip-dense [style*="font-size:10px"], html.ip-dense [style*="font-size:11px"]
   </div>
 
   <div id="panel-svcpkg" hidden>
-    <div class="crumb">Service <span class="sep">/</span> <span class="current">Service Packages</span></div>
+    <div class="crumb">Rencana <span class="sep">/</span> <span class="current">Service Packages</span></div>
     <header style="margin-bottom:18px;">
       <h1 class="page-title">Service Packages</h1>
       <p class="page-desc">Paket service berkala dan template perawatan dipetakan per <em>tipe kendaraan</em> (kategori &times; powertrain &times; transmisi). Template, part, dan paket motor tidak bercampur dengan mobil, matic dengan manual, atau listrik dengan mesin pembakaran.</p>
@@ -5709,7 +5709,7 @@ Deno.serve(async (req: Request) =&gt; {
   </div><!-- /panel-settings -->
 
   <div id="panel-appraisal" hidden>
-    <div class="crumb">Service <span class="sep">/</span> <span class="current">Purchase Appraisal</span></div>
+    <div class="crumb">Eksekusi <span class="sep">/</span> <span class="current">Purchase Appraisal</span></div>
 
     <header style="margin-bottom:18px;">
       <h1 class="page-title">Purchase Appraisal</h1>
@@ -5967,7 +5967,7 @@ Deno.serve(async (req: Request) =&gt; {
   </div><!-- /panel-governance -->
 
   <div id="panel-event" hidden>
-    <div class="crumb">Service <span class="sep">/</span> <span class="current">Touring / Event Planner</span></div>
+    <div class="crumb">Eksekusi <span class="sep">/</span> <span class="current">Touring / Event Planner</span></div>
 
     <header style="margin-bottom:18px;">
       <h1 class="page-title">Touring / Event Planner</h1>
@@ -6033,7 +6033,7 @@ Deno.serve(async (req: Request) =&gt; {
   </div><!-- /panel-event -->
 
   <div id="panel-program" hidden>
-    <div class="crumb">Service <span class="sep">/</span> <span class="current">Maintenance Program &amp; Planning</span></div>
+    <div class="crumb">Rencana <span class="sep">/</span> <span class="current">Maintenance Program &amp; Planning</span></div>
 
     <header style="margin-bottom:18px;">
       <h1 class="page-title">Maintenance Program</h1>
@@ -6099,7 +6099,7 @@ Deno.serve(async (req: Request) =&gt; {
   </div><!-- /panel-program -->
 
   <div id="panel-parts" hidden>
-    <div class="crumb">Service <span class="sep">/</span> <span class="current">Spare Part Information</span></div>
+    <div class="crumb">Parts <span class="sep">/</span> <span class="current">Spare Part Information</span></div>
 
     <header style="margin-bottom:18px;">
       <h1 class="page-title">Spare Part</h1>
@@ -6414,7 +6414,7 @@ Dimensi
   </div><!-- /panel-parts -->
 
   <div id="panel-project" hidden>
-    <div class="crumb">Service <span class="sep">/</span> <span class="current">Project</span></div>
+    <div class="crumb">Rencana <span class="sep">/</span> <span class="current">Project</span></div>
     <header style="margin-bottom:18px;">
       <h1 class="page-title">Project</h1>
       <p class="page-desc">Paket maintenance A##-Check, C##-Check, dan D##-Check. Programnya diterima dari Altair Project Management (cari Project), lalu dipecah menjadi Work Order (Activity) dan Task (Action) &mdash; bisa disinkronkan ke Polaris One.</p>
@@ -6423,7 +6423,7 @@ Dimensi
   </div><!-- /panel-project -->
 
   <div id="panel-workorder" hidden>
-    <div class="crumb">Service <span class="sep">/</span> <span class="current">Maintenance Work Order</span></div>
+    <div class="crumb">Eksekusi <span class="sep">/</span> <span class="current">Maintenance Work Order</span></div>
 
     <header style="margin-bottom:18px;">
       <h1 class="page-title">Work Order</h1>
@@ -6446,54 +6446,6 @@ Dimensi
     <div id="workOrderContent">
       <div id="intRowMsg" class="msg" role="status" aria-live="polite"></div>
       <p class="hint" style="margin:0 0 10px;">Sinkron dengan Polaris One diatur di <a href="#" onclick="showPanel('settings');return false;">Settings &rarr; Connections &rarr; Polaris One</a> (saklar <em>Sync with Polaris One</em> per item berarea Automotive, dan <em>Sync now</em>).</p>
-      <div class="card" id="woFormCard">
-        <h2>Create New Work Order</h2>
-        <p class="hint">Work Order adalah satu kunjungan/kejadian perbaikan &mdash; rincian tugas (termasuk pemilihan template dari tab Program) diisi per baris di Task Detail setelah Work Order dibuat.</p>
-        <p class="hint guide-tip">Panduan cepat: Priority <em>Medium</em> untuk perawatan rutin, <em>Critical</em> bila menyangkut keselamatan; Status awal <em>Not Started</em>. ID (WO-xxxx) dibuat otomatis. <a href="#" onclick="showPanel('guide');return false;">Buka Guide &rsaquo;</a></p>
-        <form id="workOrderForm">
-          <div class="grid2">
-            <div class="field">
-              <label for="wo_judul">Title *</label>
-              <input id="wo_judul" required placeholder="mis. Ganti Oli Mesin">
-            </div>
-            <div class="field">
-              <label for="wo_prioritas">Priority</label>
-              <select id="wo_prioritas">
-                <option value="" selected>&mdash; choose &mdash;</option>
-                <option value="rendah">Low</option>
-                <option value="normal">Medium</option>
-                <option value="tinggi">High</option>
-                <option value="kritis">Critical</option>
-              </select>
-            </div>
-          </div>
-<div class="grid2">
-            <div class="field"><label for="wo_status">Status</label><select id="wo_status">
-              <option value="" selected>&mdash; choose &mdash;</option>
-              <option value="open">Not Started</option>
-              <option value="proses">In Progress</option>
-              <option value="tunda">On Hold</option>
-              <option value="selesai">Completed</option>
-              <option value="batal">Cancelled</option>
-            </select></div>
-            <div class="field"><label for="wo_tanggal_target">Target Date</label><input id="wo_tanggal_target" type="date"></div>
-          </div>
-          <div class="grid2">
-            <div class="field"><label for="wo_planned_start">Planned Start</label><input id="wo_planned_start" type="date"></div>
-            <div class="field"><label for="wo_est_hours">Estimated Hours</label><input id="wo_est_hours" type="number" min="0" step="0.5" placeholder="opsional, perkiraan jam kerja total"></div>
-          </div>
-          <div class="field"><label for="wo_km_target">Target KM</label><input id="wo_km_target" type="number" min="0" placeholder="opsional, KM target pelaksanaan (kosongkan jika berbasis tanggal saja)"></div>
-          <div class="field">
-            <label for="wo_deskripsi">Description / Initial Notes</label>
-            <input id="wo_deskripsi" placeholder="opsional, detail pekerjaan yang perlu dilakukan">
-          </div>
-          <div class="row-actions">
-            <button class="primary" id="woSubmitBtn" type="submit">Create Work Order</button>
-          </div>
-          <div class="msg" id="woFormMsg"></div>
-        </form>
-      </div>
-
       <div class="card" id="woEditCard" hidden>
         <div class="card-title-row">
           <h2>Edit Work Order</h2>
@@ -6564,6 +6516,59 @@ Dimensi
             <button class="ghost" type="button" onclick="closeWoComplete()">Cancel</button>
           </div>
           <div class="msg" id="woCompleteMsg"></div>
+        </form>
+      </div>
+
+      <div class="card" id="woFormCard">
+        <h2>Create New Work Order</h2>
+        <p class="hint">Work Order adalah satu kunjungan/kejadian perbaikan &mdash; rincian tugas (termasuk pemilihan template dari tab Program) diisi per baris di Task Detail setelah Work Order dibuat.</p>
+        <p class="hint guide-tip">Panduan cepat: Priority <em>Medium</em> untuk perawatan rutin, <em>Critical</em> bila menyangkut keselamatan; Status awal <em>Not Started</em>. ID (WO-xxxx) dibuat otomatis. <a href="#" onclick="showPanel('guide');return false;">Buka Guide &rsaquo;</a></p>
+        <form id="workOrderForm">
+          <div class="grid2">
+            <div class="field">
+              <label for="wo_judul">Title *</label>
+              <input id="wo_judul" required placeholder="mis. Ganti Oli Mesin">
+            </div>
+            <div class="field">
+              <label for="wo_prioritas">Priority</label>
+              <select id="wo_prioritas">
+                <option value="" selected>&mdash; choose &mdash;</option>
+                <option value="rendah">Low</option>
+                <option value="normal">Medium</option>
+                <option value="tinggi">High</option>
+                <option value="kritis">Critical</option>
+              </select>
+            </div>
+          </div>
+<div class="grid2">
+            <div class="field"><label for="wo_status">Status</label><select id="wo_status">
+              <option value="" selected>&mdash; choose &mdash;</option>
+              <option value="open">Not Started</option>
+              <option value="proses">In Progress</option>
+              <option value="tunda">On Hold</option>
+              <option value="selesai">Completed</option>
+              <option value="batal">Cancelled</option>
+            </select></div>
+            <div class="field"><label for="wo_tanggal_target">Target Date</label><input id="wo_tanggal_target" type="date"></div>
+          </div>
+          <div class="grid2">
+            <div class="field"><label for="wo_planned_start">Planned Start</label><input id="wo_planned_start" type="date"></div>
+            <div class="field"><label for="wo_est_hours">Estimated Hours</label><input id="wo_est_hours" type="number" min="0" step="0.5" placeholder="opsional, perkiraan jam kerja total"></div>
+          </div>
+          <div class="field"><label for="wo_km_target">Target KM</label><input id="wo_km_target" type="number" min="0" placeholder="opsional, KM target pelaksanaan (kosongkan jika berbasis tanggal saja)"></div>
+          <div class="field">
+            <label for="wo_deskripsi">Description / Initial Notes</label>
+            <input id="wo_deskripsi" placeholder="opsional, detail pekerjaan yang perlu dilakukan">
+          </div>
+          <div class="field">
+            <label for="wo_project">Project</label>
+            <select id="wo_project"><option value="">&mdash; tanpa project &mdash;</option></select>
+            <p class="hint" style="margin:4px 0 0;">Opsional. Pilih project kendaraan ini agar Work Order terhubung sejak dibuat (diperlukan untuk dikirim ke Altair Project Management).</p>
+          </div>
+          <div class="row-actions">
+            <button class="primary" id="woSubmitBtn" type="submit">Create Work Order</button>
+          </div>
+          <div class="msg" id="woFormMsg"></div>
         </form>
       </div>
 
@@ -6723,7 +6728,7 @@ Dimensi
   </div><!-- /panel-workorder -->
 
   <div id="panel-kerusakan" hidden>
-    <div class="crumb">Service <span class="sep">/</span> <span class="current">Defect Log &amp; Troubleshooting</span></div>
+    <div class="crumb">Kondisi &amp; Mutu <span class="sep">/</span> <span class="current">Defect Log &amp; Troubleshooting</span></div>
 
     <header style="margin-bottom:18px;">
       <h1 class="page-title">Defects</h1>
@@ -6791,7 +6796,7 @@ Dimensi
   </div><!-- /panel-kerusakan -->
 
   <div id="panel-risiko" hidden>
-    <div class="crumb">Insight <span class="sep">/</span> <span class="current" id="pcCrumb">Problem Case List</span></div>
+    <div class="crumb">Kondisi &amp; Mutu <span class="sep">/</span> <span class="current" id="pcCrumb">Problem Case List</span></div>
 
     <header style="margin-bottom:18px;">
       <h1 class="page-title">Problem Analysis</h1>
@@ -7090,7 +7095,7 @@ Dimensi
   </div><!-- /panel-risiko -->
 
   <div id="panel-ela" hidden>
-    <div class="crumb">Insight <span class="sep">/</span> <span class="current">Beban &amp; Kapasitas Kelistrikan</span></div>
+    <div class="crumb">Kondisi &amp; Mutu <span class="sep">/</span> <span class="current">Beban &amp; Kapasitas Kelistrikan</span></div>
 
     <header style="margin-bottom:18px;">
       <h1 class="page-title">Electrical Load Analysis</h1>
@@ -7277,7 +7282,7 @@ Dimensi
   </div><!-- /panel-biaya -->
 
   <div id="panel-inspeksi" hidden>
-    <div class="crumb">Service <span class="sep">/</span> <span class="current">Periodic Inspection &amp; Quality Checklist</span></div>
+    <div class="crumb">Kondisi &amp; Mutu <span class="sep">/</span> <span class="current">Periodic Inspection &amp; Quality Checklist</span></div>
 
     <header style="margin-bottom:18px;">
       <h1 class="page-title">Inspection</h1>
@@ -7930,6 +7935,9 @@ Dimensi
             <tr><td class="mono">2026-10-28</td><td>Rev 10: layar iPhone tidak lagi memperbesar halaman sendiri saat mengetik (kolom isian berfont 16px di layar sentuh) dan kolom tanggal tidak melebihi lebar layar.</td></tr>
             <tr><td class="mono">2026-10-31</td><td>Rev 11: koneksi Tuntas / VEGA TEMPUS dipensiunkan (digantikan Polaris One); Task template Suzuki All New Ertiga bertambah 33 item dari buku servis Paket A&ndash;D dan tabel jadwal berkala 32 baris (bahasa Inggris, tanpa duplikat).</td></tr>
             <tr><td class="mono">2026-10-31</td><td>Rev 12: pilihan Work Type (jenis pekerjaan Task) dan kotak pencarian option box diubah ke bahasa Inggris (nilai data tidak berubah).</td></tr>
+            <tr><td class="mono">2026-12-20</td><td>Rev 106: (1) penjadwal otomatis Polaris tidak lagi menimpa project Work Order yang sudah terisi di database dengan data lama di layar (pembaruan memakai syarat project masih kosong); (2) formulir Create Work Order dipindah ke atas daftar Work Order dan diberi pilihan Project (opsional, project kendaraan terpilih); (3) dua kartu Altair Project Management di Connections disatukan menjadi satu kartu dengan bagian Impor dan Kirim (cara kerja keduanya tidak diubah); (4) kartu Katalog part menjadi rujukan katalog resmi Honda tanpa API berbayar.</td></tr>
+<tr><td class="mono">2026-12-19</td><td>Rev 105: menu dikelompokkan ulang menurut tujuan dan fungsi (butir 2-3): Service dipecah menjadi Rencana (Program, Service Packages, Plan Board, Project), Eksekusi (Work Order, Event, Appraisal), Kondisi &amp; Mutu (Defects, Inspection, Problem, Electrical) dan Parts (Parts, Part Library); Insight memuat Analitik &amp; Biaya dan Reports (Cost ikut di Analitik &amp; Biaya); grup Rencana, Kondisi &amp; Mutu, dan Parts langsung membuka panelnya; Library dan Settings tetap. Tidak ada panel dihapus atau diganti nama; kunci grup lama tetap diterima.</td></tr>
+            <tr><td class="mono">2026-12-19</td><td>Rev 104: (1) pencarian semua option box memahami padanan Indonesia-Inggris untuk 22 kelompok istilah otomotif (oli/oil, rem/brake, ban/tire, aki/battery, dan seterusnya), sehingga Task Template ditemukan dari kedua bahasa; (2) G5 Pernyataan Budaya Mutu dan Etika (ISO 9001 5.1.1) sebagai draf di Dasar dan Referensi, menunggu persetujuan pemilik.</td></tr>
             <tr><td class="mono">2026-12-19</td><td>Rev 103: kartu &ldquo;Penilaian Bengkel&rdquo; di Direktori Mitra (G3, ISO 9001 8.4.3): per bengkel dari kolom Bengkel pada Work Order: jumlah WO, tingkat tuntas (selesai dibanding selesai+batal), ketepatan terhadap tanggal target, rata-rata biaya jasa; angka tampil setelah minimal 3 WO selesai atau batal. Hanya membaca; tanpa SQL.</td></tr>
             <tr><td class="mono">2026-12-19</td><td>Rev 102: kartu &ldquo;Libur dan Jadwal Bengkel&rdquo; di Plan Board: peringatan Work Order aktif (open, proses, tunda) yang tanggal rencananya jatuh pada hari libur atau cuti bersama dari kartu Kalender dan Libur, plus enam libur terdekat. Hanya menampilkan; tidak menggeser jadwal otomatis.</td></tr>
             <tr><td class="mono">2026-12-19</td><td>Rev 101: kartu &ldquo;Berita Otomotif&rdquo; (membaca Edge Function <code>ao-news</code> dengan daftar RSS milik pemilik; fungsi tidak menerima alamat dari pemanggil). Jadwal salat dibatalkan: aplikasi khusus bengkel. Teks kartu Kalender dan Libur dirapikan.</td></tr>
@@ -8072,20 +8080,26 @@ function drivetrainBadgeLabel(v){
 
 const NAV_GROUPS = [
   { key:'home', navBtnId:'navHomeBtn', panels:['home'] },
-  { key:'service', navBtnId:'navGroupServiceBtn', panels:['program','svcpkg','planboard','project','workorder','parts','partlib','kerusakan','inspeksi','appraisal','event'] },
-  { key:'insight', navBtnId:'navGroupInsightBtn', panels:['kpi','usage','laporan','risiko','ela','biaya'] },
+  { key:'rencana', navBtnId:'navGroupRencanaBtn', direct:true, panels:['program','svcpkg','planboard','project'] },
+  { key:'eksekusi', navBtnId:'navGroupEksekusiBtn', panels:['workorder','event','appraisal'] },
+  { key:'kondisi', navBtnId:'navGroupKondisiBtn', direct:true, panels:['kerusakan','inspeksi','risiko','ela'] },
+  { key:'partsbiaya', navBtnId:'navGroupPartsBtn', direct:true, panels:['parts','partlib'] },
+  { key:'insight', navBtnId:'navGroupInsightBtn', panels:['kpi','usage','biaya','laporan'] },
   { key:'library', navBtnId:'navGroupLibraryBtn', panels:['playbook','guide','mguide','concepts','dasar','governance','tool','mitra','dokumen','support'] },
   { key:'settings', navBtnId:'navSettingsBtn', panels:['settings'] }
 ];
 const GROUP_META = {
   home:{ label:'Home', icon:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>' },
-  service:{ label:'Service', icon:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>' },
+  rencana:{ label:'Rencana', icon:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>' },
+  eksekusi:{ label:'Eksekusi', icon:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>' },
+  kondisi:{ label:'Kondisi & Mutu', icon:'<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>' },
+  partsbiaya:{ label:'Parts', icon:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>' },
   insight:{ label:'Insight', icon:'<path d="M5 20V10"/><path d="M12 20V4"/><path d="M19 20v-7"/>' },
   library:{ label:'Library', icon:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>' },
   settings:{ label:'Settings', icon:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>' }
 };
-// Kunci grup lama (sebelum menu diringkas) tetap diterima supaya pemanggil lama tidak rusak
-const LEGACY_GROUP_KEYS = { appraisal:'home', event:'service', maintenance:'service', analisis:'insight', playbook:'library', sumberdaya:'library', referensi:'library' };
+// Kunci grup lama (sebelum menu diringkas dan sebelum regrup Rev 105) tetap diterima supaya pemanggil lama tidak rusak
+const LEGACY_GROUP_KEYS = { service:'rencana', appraisal:'eksekusi', event:'eksekusi', maintenance:'rencana', analisis:'insight', playbook:'library', sumberdaya:'library', referensi:'library' };
 const PANEL_LABELS = {
   home:'Vehicles', dash:'Dashboard', appraisal:'Appraisal', playbook:'Playbook', governance:'Governance',
   event:'Event',
@@ -8114,7 +8128,7 @@ function closeNav(){ document.body.classList.remove('nav-open'); const m = docum
 function toggleNavGroup(key){
   const g = NAV_GROUPS.find(x => x.key === key);
   if(!g) return;
-  if(g.panels.length === 1){ showPanel(g.panels[0]); return; }
+  if(g.direct || g.panels.length === 1){ showPanel(groupLastPanel[g.key] || g.panels[0]); return; }
   if(expandedGroups.has(key)) expandedGroups.delete(key); else expandedGroups.add(key);
   renderSideNav();
 }
@@ -8125,7 +8139,7 @@ function renderSideNav(){
   if(!list) return;
   const item = g => {
     const meta = GROUP_META[g.key] || { label:g.key, icon:'' };
-    const multi = g.panels.length > 1;
+    const multi = g.panels.length > 1 && !g.direct;
     const active = g.key === activeGroupKey;
     const open = multi && expandedGroups.has(g.key);
     let html = `<button type="button" class="sn-item${active ? ' active' : ''}${open ? ' open' : ''}" onclick="toggleNavGroup('${g.key}')" aria-expanded="${open}">
@@ -10333,7 +10347,8 @@ document.getElementById('workOrderForm').addEventListener('submit', async functi
     tanggal_selesai: (document.getElementById('wo_status').value === 'selesai') ? new Date().toISOString() : null,
     sumber_jenis: pendingWoSumber ? pendingWoSumber.jenis : 'manual',
     sumber_ref_id: pendingWoSumber ? pendingWoSumber.ref_id : null,
-    sumber_label: pendingWoSumber ? pendingWoSumber.label : null
+    sumber_label: pendingWoSumber ? pendingWoSumber.label : null,
+    project_id: ((document.getElementById('wo_project') || {}).value) || null
   };
   const btn = document.getElementById('woSubmitBtn');
   btn.disabled = true;
@@ -21008,6 +21023,17 @@ function polStatus(){
   if(!s) return { k:'muted', t:'Belum diatur', on:false };
   return { k:s.k === 'ok' ? 'ok' : s.k === 'warn' ? 'warn' : 'muted', t:({ 'Not set up':'Belum diatur', 'Disconnected':'Terputus', 'Paused':'Dijeda', 'Needs attention':'Perlu perhatian', 'Connected':'Terhubung' })[s.t] || s.t, on:s.k === 'ok' || s.k === 'warn' };
 }
+var APM_HEADS = {};
+function apmHead(t){
+  if(!APM_HEADS[t]){ var d = D.createElement('div'); d.className = 'hint'; d.style.cssText = 'margin:14px 0 6px;font-weight:700;color:var(--text);'; d.textContent = t; APM_HEADS[t] = d; }
+  return APM_HEADS[t];
+}
+function apmBothStatus(){
+  var a = intStatus('groundwork'), b = apmStatus();
+  var on = !!(a.on || b.on);
+  if(!on) return { k:'muted', t:b.t || 'Belum diatur', on:false };
+  return { k:(b.k === 'warn' ? 'warn' : 'ok'), t:'Impor: ' + (a.on ? 'ok' : 'belum') + ' · Kirim: ' + (b.on ? (b.k === 'warn' ? 'perlu perhatian' : 'ok') : 'belum'), on:true };
+}
 var CONNS = [
   { id:'database', name:'Database (Supabase)', mono:'DB', cat:'Data', type:'Penyimpanan', status:dbStatus,
     desc:'Tempat seluruh data Altair Auto disimpan: kendaraan, Work Order, Job Card, biaya, dan dokumen.',
@@ -21016,13 +21042,6 @@ var CONNS = [
     nodes:function(){ var p = $('statusPill'); return [p && p.parentNode, $('setupBox')]; },
     forget:{ label:'Putuskan dari perangkat ini', note:'Menghapus URL dan anon key yang tersimpan di browser ini. Data di database TIDAK dihapus.', run:function(){ if(typeof clearConnection === 'function') clearConnection(); } },
     stored:function(){ var u = ls('ik_sbUrl'); return u ? { what:'Project URL + anon key', host:u.replace(/^https?:\/\//, '').replace(/\/.*$/, '') } : null; } },
-  { id:'groundwork', name:'Altair Project Management', mono:'AP', cat:'Project', type:'Dua arah', status:function(){ return intStatus('groundwork'); },
-    desc:'Sumber Project paket A##/C##/D##-Check. Hanya Project yang boleh Anda akses di Altair Project Management yang terlihat.',
-    caps:['Mencari Project di Altair Project Management','Impor Project sebagai paket A##/C##/D##-Check','Perbarui paket dari Altair Project Management','Kirim balik status dan prioritas item (butuh akses Edit di Altair Project Management)'],
-    access:['Masuk dengan akun Altair Project Management Anda; aturan keamanan di Altair Project Management tetap berlaku','Password tidak disimpan di perangkat','Hanya admin Altair Auto yang dapat mengubah koneksi ini'],
-    mode:'groundwork', nodes:function(){ return [$('intSettingsBox')]; },
-    forget:{ label:'Keluar dan hapus pengaturan', note:'Keluar dari Altair Project Management dan menghapus URL, key, dan email yang tersimpan di browser ini. Data di Altair Project Management tidak diubah.', run:function(){ if(window.INTUI && INTUI.forget) return INTUI.forget('groundwork'); } },
-    stored:function(){ return storedInt('groundwork'); } },
   { id:'polaris', name:'Polaris One', mono:'PO', cat:'Activity', type:'Dua arah', status:polStatus,
     desc:'Pusat Activity & Action. Hanya item yang sengaja Anda tandai dengan area Automotive yang dikirim.',
     caps:['Bertukar Activity (Project → Sub-Activity) dan Action (Task)','Event ditandatangani dengan rahasia bersama; semua kegagalan autentikasi dijawab 401 generik','Antrean dengan percobaan ulang untuk event yang gagal','Jeda dan putuskan kapan saja tanpa menghapus data lokal'],
@@ -21031,12 +21050,13 @@ var CONNS = [
     extra:function(){ var l = null; try{ l = window.AC6 && AC6.polaris && AC6.polaris.info && AC6.polaris.info(); }catch(e){} if(!l) return ''; return '<div class="cx-kv"><div><span>Link ID (bukan rahasia)</span><code>' + esc(l.id || '(belum dibuat — buat di bagian Manage)') + '</code></div><div><span>Alamat hub di project ini</span><code>' + esc(l.hub || '–') + '</code></div></div><div class="cx-row"><button type="button" class="ghost" data-cx="copy-link">Salin Link ID</button><button type="button" class="ghost" data-cx="copy-hub">Salin alamat hub</button></div>'; },
     forget:{ label:'Putuskan (Disconnect)', note:'Memutus tautan: Polaris One akan mendapat 401 sampai Anda menyambungkannya lagi. Data lokal tetap utuh. Perlu klik dua kali.', run:function(){ if(window.AC6 && AC6.polaris && AC6.polaris.disconnect) return AC6.polaris.disconnect(); } },
     stored:function(){ return null; } },
-  { id:'apm', name:'Altair Project Management (kirim)', mono:'AP', cat:'Project', type:'Satu arah', status:apmStatus,
-    desc:'Kirim project, work order, dan job card dari project yang sengaja Anda nyalakan ke Altair Project Management (kontrak altair-project/1).',
-    caps:['Hanya upsert dan cancel; Auto tidak pernah menghapus data di Altair Project Management','Event ditandatangani HMAC dengan rahasia bersama; tidak ada pengiriman otomatis','Antrean dengan percobaan ulang bertahap untuk event yang gagal','Kode WOR/JCD diterbitkan Altair Project Management dan hanya dibaca oleh Auto'],
-    access:['Hanya project yang saklar “Kirim ke APM” menyala dan berkode project APM yang dikirim','Rahasia ALTAIR_APM_SECRET hanya sebagai environment secret di server; tidak pernah di browser, repositori, atau log','Activity dan Action tidak lewat jalur ini (itu milik Polaris One)'],
-    nodes:function(){ return [$('apmCard')]; },
-    forget:null, stored:function(){ return null; } },
+  { id:'apm', name:'Altair Project Management', mono:'AP', cat:'Project', type:'Dua arah', status:apmBothStatus,
+    desc:'Satu kartu, dua bagian: Impor paket project dari APM (masuk dengan akun Anda) dan Kirim project, work order, dan job card ke APM (otomatis dari server, kontrak altair-project/1).',
+    caps:['IMPOR: Mencari Project di Altair Project Management','IMPOR: Impor Project sebagai paket A##/C##/D##-Check dan perbarui paketnya','IMPOR: Kirim balik status dan prioritas item (butuh akses Edit di Altair Project Management)','KIRIM: Hanya upsert dan cancel; Auto tidak pernah menghapus data di Altair Project Management','KIRIM: Event ditandatangani HMAC dengan rahasia bersama; tidak ada pengiriman otomatis; antrean dengan percobaan ulang bertahap','KIRIM: Kode WOR/JCD diterbitkan Altair Project Management dan hanya dibaca oleh Auto'],
+    access:['IMPOR: Masuk dengan akun Altair Project Management Anda; password tidak disimpan di perangkat; hanya admin Altair Auto yang dapat mengubah koneksi ini','KIRIM: Hanya project yang saklar “Kirim ke APM” menyala dan berkode project APM yang dikirim','KIRIM: Rahasia ALTAIR_APM_SECRET hanya sebagai environment secret di server; tidak pernah di browser, repositori, atau log','Activity dan Action tidak lewat jalur ini (itu milik Polaris One)'],
+    mode:'groundwork', nodes:function(){ return [apmHead('Bagian 1 — Impor paket dari APM (masuk dengan akun Anda)'), $('intSettingsBox'), apmHead('Bagian 2 — Kirim ke APM (otomatis dari server)'), $('apmCard')]; },
+    forget:{ label:'Keluar dari impor APM dan hapus pengaturan impor', note:'Keluar dari Altair Project Management (bagian Impor) dan menghapus URL, key, dan email yang tersimpan di browser ini. Pengiriman (bagian Kirim) dan data di Altair Project Management tidak diubah.', run:function(){ if(window.INTUI && INTUI.forget) return INTUI.forget('groundwork'); } },
+    stored:function(){ return storedInt('groundwork'); } },
   { id:'notion', custom:true, btn:'Setup', name:'Notion', mono:'N', cat:'Data', type:'Satu arah', status:function(){ return window.NOTION ? NOTION.status() : { k:'muted', t:'Belum diatur', on:false }; },
     desc:'Kirim data Altair Auto ke database Notion Anda (satu arah, lewat Edge Function). Project, Work Order, dan Job Card tidak ikut: itu Activity & Action milik Polaris One.' },
   { id:'ai', btn:'Setup', name:'AI Global Research', mono:'AI', cat:'AI', type:'Opsional', status:function(){ return { k:'muted', t:'Opsional', on:false }; },
@@ -21044,9 +21064,9 @@ var CONNS = [
     caps:['Analisa otomatis tiap tahap Problem Analysis lewat Edge Function ai-problem-research','Hasil hanya usulan; keputusan tetap di tangan Anda'],
     access:['ANTHROPIC_API_KEY hanya sebagai secret Edge Function di server; tidak pernah di browser atau repositori','Aplikasi hanya memanggil fungsi di project Supabase Anda'],
     nodes:function(){ return [$('aiSetupBox')]; }, forget:null, stored:function(){ return null; } },
-  { id:'partscatalog', planned:true, name:'Katalog part (API eksternal)', mono:'PC', cat:'Katalog', type:'Rencana',
-    desc:'Auto Parts Catalog (RapidAPI), Car API, dan backend auto-parts-catalog. Menunggu keputusan dan akses dari pemilik.',
-    plan:['Belum ada adapter live. Semua panggilan nanti lewat proxy server berotorisasi; RAPIDAPI_KEY hanya sebagai environment secret server.','Article ID penyedia bukan nomor OEM; hasil cross-reference tidak otomatis fitment terverifikasi.','Bila kunci API pernah terlihat di gambar atau tangkapan layar, anggap bocor dan minta pemilik me-rotate lewat kanal aman.'],
+  { id:'partscatalog', planned:true, ref:true, name:'Katalog part (rujukan resmi Honda)', mono:'PC', cat:'Katalog', type:'Rujukan',
+    desc:'Nomor part diambil dari katalog resmi Honda (PT Astra Honda Motor), tanpa API berbayar. Belum ada koneksi API; tidak ada kunci akses yang dipakai.',
+    plan:['Rujukan: katalog part resmi Honda di hondamotopub.com/pc (ADV150: PC_ADV150.pdf, edisi 2019; periksa berita revisi di akhir katalog).','Isi Pustaka Part dari nomor part resmi, lalu cocokkan dengan nomor rangka dan kode warna motor sebelum memesan.','Keputusan pemilik 20 Des 2026: API eksternal (RapidAPI, TecDoc-style) tidak dipakai dulu; bila nanti diuji, panggilan lewat proxy server dan kunci hanya sebagai environment secret server.'],
     table:true }
 ];
 function byId(id){ for(var i = 0; i < CONNS.length; i++) if(CONNS[i].id === id) return CONNS[i]; return null; }
@@ -21127,17 +21147,17 @@ function moveBack(){
 /* ---------- tampilan ---------- */
 function pill(s){ return '<span class="status-pill ' + esc(s.k) + '"><span class="dot"></span>' + esc(s.t) + '</span>'; }
 function plannedPill(){ return '<span class="status-pill muted">Segera hadir</span>'; }
-var CX_COL = { notion:'#2b2b2b', database:'#0f6b8a', groundwork:'#5a4208', polaris:'#1f4d4f', ai:'#8473b0', altairordo:'#64748b', partscatalog:'#64748b' };
+var CX_COL = { notion:'#2b2b2b', database:'#0f6b8a', groundwork:'#5a4208', apm:'#0f6b8a', polaris:'#1f4d4f', ai:'#8473b0', altairordo:'#64748b', partscatalog:'#64748b' };
 function card(c){
   var s = c.planned ? null : c.status();
   var btn = c.planned
-    ? '<button type="button" class="ghost" data-cx="open" data-id="' + c.id + '">Lihat rencana</button>'
+    ? '<button type="button" class="ghost" data-cx="open" data-id="' + c.id + '">' + (c.ref ? 'Lihat rujukan' : 'Lihat rencana') + '</button>'
     : (s.on ? '<button type="button" class="ghost" data-cx="open" data-id="' + c.id + '">Manage</button>' : '<button type="button" class="' + (c.btn ? 'ghost' : 'primary') + '" data-cx="open" data-id="' + c.id + '">' + (c.btn || 'Connect') + '</button>');
   var ok = !c.planned && s && s.on;
   var okb = ok ? '<span class="cx-ok" role="img" aria-label="Terhubung" title="Terhubung"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.4l2.6 2.6 5-5.4" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' : '';
   var col = CX_COL[c.id] || '#0f6b8a';
   return '<div class="cx-card' + (c.planned ? ' planned' : '') + '" data-cx-card="' + c.id + '"><div class="cx-tile" style="--cx-c:' + col + '" aria-hidden="' + (ok ? 'false' : 'true') + '">' + esc(c.mono) + okb + '</div>' +
-    '<div class="cx-body"><h3>' + esc(c.name) + '</h3><div class="cx-src">' + esc((c.type || '') + (c.cat ? ' · ' + c.cat : '')) + (c.planned ? ' · Segera hadir' : '') + '</div><p>' + esc(c.desc) + '</p></div>' +
+    '<div class="cx-body"><h3>' + esc(c.name) + '</h3><div class="cx-src">' + esc((c.type || '') + (c.cat ? ' · ' + c.cat : '')) + (c.planned ? (c.ref ? ' · Rujukan' : ' · Segera hadir') : '') + '</div><p>' + esc(c.desc) + '</p></div>' +
     '<div class="cx-act">' + btn + '</div></div>';
 }
 function match(c){
@@ -22643,7 +22663,7 @@ const EN = {
   'Polaris & Riwayat':'Polaris & History','Aplikasi':'App','Program 5 Tahun':'5-Year Program','Rencana 1 Tahun':'1-Year Plan','Jadwal Rutin':'Routine Schedule',
   'Umur Pakai':'Service Life','Permintaan & PO':'Requests & PO','Stok & Harga':'Stock & Price','Komponen Terpasang':'Installed Components','Spesifikasi':'Specifications',
   'Ringkasan TCO':'TCO Summary','Anggaran':'Budget','Mulai Sesi':'Start Session','Riwayat':'History','Kelistrikan':'Electrical','Armada (semua)':'Fleet (all)',
-  'Kendaraan Terpilih':'Selected Vehicle','Prediksi':'Prediction','Paket Service':'Service Packages','Laporan PDF':'PDF Reports','Pustaka Part':'Part Library',
+  'Kendaraan Terpilih':'Selected Vehicle','Prediksi':'Prediction','Paket Service':'Service Packages','Rencana':'Plan','Eksekusi':'Execute','Kondisi & Mutu':'Condition & Quality','Laporan PDF':'PDF Reports','Pustaka Part':'Part Library',
   'Daftar Kendaraan':'Vehicle List','Ringkasan Kendaraan':'Vehicle Summary','Kirim sekarang':'Send now','Simpan':'Save','Jeda':'Pause','Lanjutkan':'Resume',
   'Coba lagi':'Retry','Cari':'Search','Hapus':'Delete','Tambah':'Add','Batal':'Cancel','Tutup':'Close','Tanggal':'Date','Biaya':'Cost','Jenis':'Type',
   'Catatan':'Notes','Status':'Status','Kendaraan':'Vehicle','Tingkat':'Level','Aksi':'Action','Percobaan':'Attempts','Alasan':'Reason','Diterima':'Received',
@@ -23018,7 +23038,71 @@ window.BENGKEL = { stats, render };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 1000)); else setTimeout(boot, 1000);
 })();
 </script>
-<script id="verScript">window.ALTAIR_BUILD={version:'3.0',rev:103,date:'2026-12-19'};(function(){try{var b=window.ALTAIR_BUILD,e=document.getElementById('verBadge');if(!e)return;e.querySelector('.vb-ver').textContent='v'+b.version;e.querySelector('.vb-rev').textContent='Rev '+b.rev;var d=new Date(b.date+'T00:00:00'),t=isNaN(d)?b.date:d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});e.title='Altair Auto versi '+b.version+', revisi '+b.rev+' ('+t+')';}catch(_){}})();</script>
+<script id="g5Script">
+/* ===== Altair Auto · Pernyataan Budaya Mutu dan Etika (Rev 104, G5, ISO 9001 5.1.1) ===== */
+(function(){
+'use strict';
+const P = [
+  ['Keselamatan lebih dulu', 'Kendaraan yang tidak yakin aman tidak dipakai. Temuan yang menyangkut rem, kemudi, ban, dan kelistrikan diprioritaskan di atas jadwal dan biaya.'],
+  ['Catat apa adanya', 'Data perawatan dicatat sesuai kejadian: kilometer, tanggal, part, dan biaya. Angka yang bersifat perkiraan diberi label Estimasi dan tidak disajikan sebagai fakta.'],
+  ['Akar masalah, bukan menyalahkan', 'Kerusakan dianalisis lewat rantai RCA sampai PDCA untuk memperbaiki sistem dan kebiasaan, bukan mencari siapa yang salah.'],
+  ['Jujur kepada mitra dan diri sendiri', 'Penilaian bengkel dan part berdasar riwayat nyata. Hasil yang kurang baik dicatat, bukan disembunyikan.'],
+  ['Perbaikan berkelanjutan', 'Setiap temuan menghasilkan tindakan atau keputusan tertulis, lalu ditinjau pada kadens bulanan, kuartalan, dan tahunan.'],
+  ['Hormati data dan hukum', 'Rahasia akses (kunci dan kata sandi) tidak disimpan di aplikasi atau repositori; data pribadi hanya dipakai untuk perawatan kendaraan; peraturan lalu lintas dan lingkungan dipatuhi.']
+];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+function html(){
+  return `<div class="card-head"><h2>Pernyataan Budaya Mutu dan Etika</h2><span class="status-pill warn">Draf: menunggu persetujuan pemilik</span></div>
+  <p class="hint">ISO 9001:2026 klausul 5.1.1 menekankan budaya mutu dan perilaku etis. Teks ini usulan singkat untuk Altair Auto; ubah sesuai kebutuhan Anda sebelum dianggap berlaku. Nomor sub-klausul belum diverifikasi terhadap teks resmi.</p>
+  <ol style="margin:8px 0 0;padding-left:20px;">${P.map(p => `<li style="margin-bottom:6px;"><strong>${esc(p[0])}.</strong> ${esc(p[1])}</li>`).join('')}</ol>`;
+}
+function mount(){
+  const panel = document.getElementById('panel-dasar'); if(!panel) return;
+  let c = document.getElementById('g5Card');
+  if(!c){ c = document.createElement('div'); c.id = 'g5Card'; c.className = 'card'; c.style.marginTop = '12px'; panel.appendChild(c); c.innerHTML = html(); }
+}
+function boot(){ const o = window.showPanel; if(typeof o === 'function' && !o.__g5){ const w = function(name){ const r = o.apply(this, arguments); if(name === 'dasar') setTimeout(mount, 250); return r; }; w.__g5 = 1; for(const k in o) try{ w[k] = o[k]; }catch(_){} window.showPanel = w; } }
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 1100)); else setTimeout(boot, 1100);
+})();
+</script>
+<script id="woProjScript">
+/* Rev 106: pilihan Project di formulir Create Work Order (opsional), diisi dari project kendaraan terpilih */
+(function(){
+  'use strict';
+  function $(id){ return document.getElementById(id); }
+  var seq = 0;
+  async function fill(){
+    var sel = $('wo_project'); if(!sel) return;
+    var mine = ++seq, keep = sel.value;
+    var vid = null; try{ vid = programVehicleId; }catch(e){}
+    function setOpts(list){
+      sel.innerHTML = '<option value="">— tanpa project —</option>' + list.map(function(p){
+        var t = (p.nomor_project ? p.nomor_project + ' · ' : '') + (p.nama || '(tanpa nama)');
+        return '<option value="' + String(p.id).replace(/"/g, '') + '">' + String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</option>';
+      }).join('');
+      if(keep && list.some(function(p){ return p.id === keep; })) sel.value = keep;
+    }
+    try{
+      if(!(typeof sb !== 'undefined' && sb) || !vid){ setOpts([]); return; }
+      var r = await sb.from('project').select('id,nama,nomor_project,status').eq('kendaraan_id', vid).neq('status', 'batal').order('created_at', { ascending:false }).limit(100);
+      if(mine !== seq) return;
+      setOpts((r && r.data) || []);
+    }catch(e){ if(mine === seq) setOpts([]); }
+  }
+  function hook(){
+    if(typeof window.renderWorkOrderPage === 'function' && !window.renderWorkOrderPage.__wop){
+      var o = window.renderWorkOrderPage;
+      var w = function(){ var r = o.apply(this, arguments); try{ fill(); }catch(e){} return r; };
+      w.__wop = true; window.renderWorkOrderPage = w;
+    }
+  }
+  hook();
+  document.addEventListener('DOMContentLoaded', function(){ hook(); setTimeout(fill, 1500); });
+  setTimeout(function(){ hook(); fill(); }, 2500);
+  window.AC6 = window.AC6 || {}; AC6.woProject = { fill:fill };
+})();
+</script>
+<script id="verScript">window.ALTAIR_BUILD={version:'3.0',rev:106,date:'2026-12-20'};(function(){try{var b=window.ALTAIR_BUILD,e=document.getElementById('verBadge');if(!e)return;e.querySelector('.vb-ver').textContent='v'+b.version;e.querySelector('.vb-rev').textContent='Rev '+b.rev;var d=new Date(b.date+'T00:00:00'),t=isNaN(d)?b.date:d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});e.title='Altair Auto versi '+b.version+', revisi '+b.rev+' ('+t+')';}catch(_){}})();</script>
 <script>/* Rev 53: kalkulator biaya tetap vs variabel (Konsep > 7). Hanya hitung di layar, tidak menyimpan apa pun. */
 (function(){function n(v){return Number(String(v||'').replace(/\./g,'').replace(',','.').replace(/[^0-9.\-]/g,''))||0;}
 function f(x,d){return Number(x).toLocaleString('id-ID',{maximumFractionDigits:d==null?0:d});}
@@ -23098,6 +23182,10 @@ document.addEventListener('input',function(e){if(e.target&&(e.target.id==='qe_bb
     }
     return out;
   }
+  /* padanan Indonesia-Inggris (Rev 104): kata utuh yang sama dengan salah satu anggota kelompok juga mencocokkan anggota lain */
+  var SYN_GROUPS = [['oli','oil'],['rem','brake'],['ban','tire','tyre'],['aki','accu','battery','baterai'],['busi','spark'],['kopling','clutch'],['rantai','chain'],['mesin','engine'],['depan','front'],['belakang','rear'],['lampu','lamp','light'],['ganti','replace'],['stel','adjust'],['cek','periksa','check','inspeksi','inspect'],['bersih','clean'],['gemuk','grease'],['kabel','cable'],['baut','bolt'],['laher','bearing'],['transmisi','transmission'],['pendingin','coolant','radiator'],['sabuk','belt']];
+  var SYN = {}; SYN_GROUPS.forEach(function (g) { g.forEach(function (w) { SYN[w] = g; }); });
+  function synHit(t, n) { var g = t.length >= 3 ? SYN[t] : null; if (!g) return false; for (var k = 0; k < g.length; k++) if (n.indexOf(g[k]) >= 0) return true; return false; }
   function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
   function hilite(node, text, toks){
@@ -23117,7 +23205,7 @@ document.addEventListener('input',function(e){if(e.target&&(e.target.id==='qe_bb
 
   function render(keepAct){
     var q = norm(S.input.value).trim(), toks = q ? q.split(/\s+/) : [], list = S.list, matches = [], j, o;
-    for (j = 0; j < S.opts.length; j++) { o = S.opts[j]; if (toks.every(function (t) { return o.n.indexOf(t) >= 0; })) matches.push(o); }
+    for (j = 0; j < S.opts.length; j++) { o = S.opts[j]; if (toks.every(function (t) { return o.n.indexOf(t) >= 0 || synHit(t, o.n); })) matches.push(o); }
     S.matches = matches; list.textContent = ''; S.rows = [];
     var shown = matches.slice(0, MAXROWS), lastG = null, firstSel = -1, idx = 0;
     shown.forEach(function (m) {
@@ -24342,7 +24430,7 @@ async function applyAll(){
     var pids = ST.projects.filter(function(x){ return x.polaris_area !== 'personal' && x.status !== 'batal' && !(x.polaris_sync && x.polaris_area === 'automotive') && (p.W.some(function(w){ return w.project_id === x.id; }) || umb[x.kendaraan_id] === x || x.kendaraan_id); }).map(function(x){ return x.id; });
     if(pids.length){ var r1 = await s.from('project').update(AUTO).in('id', pids); if(r1.error) throw r1.error; res.projects = pids.length; ST.projects.forEach(function(x){ if(pids.indexOf(x.id) >= 0) Object.assign(x, AUTO); }); }
     /* WO: beri Project (bila kosong) lalu tandai dikirim */
-    for(var k = 0; k < p.needWO.length; k++){ var w = p.needWO[k], patch = Object.assign({}, AUTO); if(!w.project_id && umb[w.kendaraan_id]) patch.project_id = umb[w.kendaraan_id].id; else if(!w.project_id) continue; var r2 = await s.from('work_order').update(patch).eq('id', w.id); if(r2.error) throw r2.error; Object.assign(w, patch); res.wos++; }
+    for(var k = 0; k < p.needWO.length; k++){ var w = p.needWO[k], patch = Object.assign({}, AUTO); if(!w.project_id && umb[w.kendaraan_id]) patch.project_id = umb[w.kendaraan_id].id; else if(!w.project_id) continue; var q2 = s.from('work_order').update(patch).eq('id', w.id); if(patch.project_id) q2 = q2.is('project_id', null); var r2 = await q2.select('id'); if(r2.error) throw r2.error; if(patch.project_id && !(r2.data && r2.data.length)){ try{ if(typeof loadWorkOrders === 'function') loadWorkOrders(); }catch(_e){} continue; } Object.assign(w, patch); res.wos++; }
     /* Task */
     var okW = {}; (g('workOrders') || []).forEach(function(w){ if(w.polaris_sync && w.polaris_area === 'automotive' && w.project_id) okW[w.id] = 1; });
     var jids = p.jobs.filter(function(j){ return okW[j.work_order_id]; }).map(function(j){ return j.id; });
@@ -26371,7 +26459,7 @@ function kpiWho(){
 function svcShow(name){
   if(name === 'kpi') kpiWho();
   if(SVCP.indexOf(name) >= 0) renderChips(name);
-  if(name === 'workorder'){ moveList('workorder', /^Work Order List/i, /^Create New Work Order/i, '+ Work Order baru'); actionQueue(); }
+  if(name === 'workorder'){ actionQueue(); }
   if(name === 'kerusakan') moveList('kerusakan', /^Defect List/i, /^Log New Defect/i, '+ Catat kerusakan baru');
   if(name === 'program'){ var h = $('#panel-program .card .hint'); if(h && /akurasi meningkat/i.test(h.textContent)) h.innerHTML = 'Perkiraan jatuh tempo memakai KM saat ini dan tahun kendaraan. Untuk jadwal berdasarkan KM servis yang benar-benar tercatat, buka tab <strong>Paket Service</strong>.'; }
   if(name === 'planboard'){ var r = $('#planRoot'); var e = $('#nvPbEmpty'); if(r && !r.textContent.trim()){ if(!e){ e = document.createElement('div'); e.id = 'nvPbEmpty'; e.className = 'card'; e.innerHTML = '<p>Plan Board belum menampilkan jadwal. Papan ini terisi setelah Auto-create diaktifkan untuk kendaraan (Settings) dan Program 5 Tahun tersedia.</p><button type="button" class="ghost" onclick="showPanel(\'program\')">Buka Program ›</button> <button type="button" class="ghost" onclick="showPanel(\'settings\')">Buka Settings ›</button>'; r.parentNode.insertBefore(e, r); } } else if(e) e.parentNode.removeChild(e); }
