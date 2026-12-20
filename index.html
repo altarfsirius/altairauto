@@ -7937,7 +7937,8 @@ Dimensi
             <tr><td class="mono">2026-10-28</td><td>Rev 10: layar iPhone tidak lagi memperbesar halaman sendiri saat mengetik (kolom isian berfont 16px di layar sentuh) dan kolom tanggal tidak melebihi lebar layar.</td></tr>
             <tr><td class="mono">2026-10-31</td><td>Rev 11: koneksi Tuntas / VEGA TEMPUS dipensiunkan (digantikan Polaris One); Task template Suzuki All New Ertiga bertambah 33 item dari buku servis Paket A&ndash;D dan tabel jadwal berkala 32 baris (bahasa Inggris, tanpa duplikat).</td></tr>
             <tr><td class="mono">2026-10-31</td><td>Rev 12: pilihan Work Type (jenis pekerjaan Task) dan kotak pencarian option box diubah ke bahasa Inggris (nilai data tidak berubah).</td></tr>
-            <tr><td class="mono">2026-12-20</td><td>Rev 107: kartu Rincian Tugas (Task Detail) dan kartu Evidence &amp; Technical Records dipindah ke bagian atas halaman Work Order (di atas formulir dan daftar), sehingga saat dibuka dari daftar tidak perlu menggulir jauh ke bawah. Isi dan fungsinya tidak berubah. Daftar Work Order kini diurutkan dari yang terbaru dibuat di paling atas (semua filter), dan formulir Log New Defect tetap di atas daftar Defect (panel lain sudah berformulir di atas).</td></tr>
+            <tr><td class="mono">2026-12-20</td><td>Rev 108: dwibahasa ID | EN. Tombol ID | EN di header mengganti bahasa seketika tanpa muat ulang dan bisa kembali ke teks asli (mesin lama yang hanya berlaku setelah muat ulang diganti). Cakupan bertahap per panel: panel Work Order (judul, label, tabel, formulir, petunjuk, placeholder, pesan) dan menu samping sudah lengkap dua bahasa; panel lain belum lengkap dan tetap berbahasa aslinya. Nama part katalog (mis. Oil Filter Screen O-ring) dan istilah teknis tetap Inggris. Data yang Anda isi tidak diterjemahkan.</td></tr>
+<tr><td class="mono">2026-12-20</td><td>Rev 107: kartu Rincian Tugas (Task Detail) dan kartu Evidence &amp; Technical Records dipindah ke bagian atas halaman Work Order (di atas formulir dan daftar), sehingga saat dibuka dari daftar tidak perlu menggulir jauh ke bawah. Isi dan fungsinya tidak berubah. Daftar Work Order kini diurutkan dari yang terbaru dibuat di paling atas (semua filter), dan formulir Log New Defect tetap di atas daftar Defect (panel lain sudah berformulir di atas).</td></tr>
 <tr><td class="mono">2026-12-20</td><td>Rev 106: (1) penjadwal otomatis Polaris tidak lagi menimpa project Work Order yang sudah terisi di database dengan data lama di layar (pembaruan memakai syarat project masih kosong); (2) formulir Create Work Order dipindah ke atas daftar Work Order dan diberi pilihan Project (opsional, project kendaraan terpilih); (3) dua kartu Altair Project Management di Connections disatukan menjadi satu kartu dengan bagian Impor dan Kirim (cara kerja keduanya tidak diubah); (4) kartu Katalog part menjadi rujukan katalog resmi Honda tanpa API berbayar.</td></tr>
 <tr><td class="mono">2026-12-19</td><td>Rev 105: menu dikelompokkan ulang menurut tujuan dan fungsi (butir 2-3): Service dipecah menjadi Rencana (Program, Service Packages, Plan Board, Project), Eksekusi (Work Order, Event, Appraisal), Kondisi &amp; Mutu (Defects, Inspection, Problem, Electrical) dan Parts (Parts, Part Library); Insight memuat Analitik &amp; Biaya dan Reports (Cost ikut di Analitik &amp; Biaya); grup Rencana, Kondisi &amp; Mutu, dan Parts langsung membuka panelnya; Library dan Settings tetap. Tidak ada panel dihapus atau diganti nama; kunci grup lama tetap diterima.</td></tr>
             <tr><td class="mono">2026-12-19</td><td>Rev 104: (1) pencarian semua option box memahami padanan Indonesia-Inggris untuk 22 kelompok istilah otomotif (oli/oil, rem/brake, ban/tire, aki/battery, dan seterusnya), sehingga Task Template ditemukan dari kedua bahasa; (2) G5 Pernyataan Budaya Mutu dan Etika (ISO 9001 5.1.1) sebagai draf di Dasar dan Referensi, menunggu persetujuan pemilik.</td></tr>
@@ -22649,14 +22650,12 @@ A.settings.onShow = async function(){ ST.loaded = false; ST.msg = null; ST.urlDr
 })();
 </script>
 <script id="langScript">
-/* ===== Altair Auto · Pilihan bahasa (Rev 97) =====
-   Bahasa Indonesia (bawaan): campuran Indonesia dan Inggris seperti sekarang, tidak ada yang diubah.
-   English: label inti (menu, tab, judul kolom, tombol umum) diterjemahkan dengan kamus padanan persis.
-   Teks panjang (panduan, regulasi, isi laporan) tetap satu bahasa. Pilihan disimpan di browser ini; berlaku setelah muat ulang. */
+/* ===== Altair Auto · Dwibahasa ID | EN (Rev 108) =====
+   Mesin dua arah: teks asli tiap node disimpan, ganti bahasa seketika lewat tombol di header, bisa kembali ke asli.
+   Kamus persis (teks sumber -> English / Indonesia) + pola regex. Cakupan bertahap per panel; yang belum ada tetap bahasa aslinya. */
 (function(){
 'use strict';
 const A = window.AC6; if(!A || !A.settings || !A.u) return;
-const { esc } = A.u;
 const KEY = 'ik_lang';
 let cur = 'id'; try{ cur = localStorage.getItem(KEY) === 'en' ? 'en' : 'id'; }catch(e){}
 const EN = {
@@ -22673,48 +22672,222 @@ const EN = {
   'Kode APM':'APM code','Item di Auto':'Item in Auto','Kirim':'Send','Mode contoh':'Sample mode','Terhubung':'Connected','Terputus':'Disconnected','Dijeda':'Paused',
   'Belum diatur':'Not set up','Belum disiapkan':'Not set up','Perlu perhatian':'Needs attention','Muat ulang':'Reload','Terapkan':'Apply','Sembunyikan':'Hide','Tampilkan':'Show'
 };
+/* [teks sumber, English, Indonesia]; null = sama dengan sumber */
+const D_WO = [
+/* menu samping dan header */
+['Altair Auto',null,null],
+['Program perawatan kendaraan · reliability-centered','Vehicle maintenance program · reliability-centered',null],
+['Maintain, repair, prove, improve',null,'Rawat, perbaiki, buktikan, tingkatkan'],
+['Home',null,'Beranda'],['Rencana','Plan',null],['Eksekusi','Execute',null],['Event',null,null],['Appraisal',null,null],
+['Kondisi & Mutu','Condition & Quality',null],['Parts',null,null],['Insight',null,null],['Analitik & Biaya','Analytics & Cost',null],
+['Reports',null,'Laporan'],['Library',null,'Pustaka'],['Panduan','Guide',null],['Tools & Partners',null,'Alat & Mitra'],['Dokumen','Documents',null],
+['Settings',null,'Pengaturan'],['Belum terhubung ke database','Not connected to the database',null],['Tutup menu','Close menu',null],['Buka Settings','Open Settings','Buka Pengaturan'],
+/* judul panel */
+['Maintenance Work Order',null,'Work Order Perawatan'],['Work Order',null,null],
+['Perintah kerja perawatan dari jatuh tempo terjadwal maupun perbaikan tak terduga, dari dibuka sampai selesai.','Maintenance work orders from scheduled due dates and unexpected repairs, from opened to completed.',null],
+['Kendaraan:','Vehicle:',null],['Dasar & guidance:','Basis & guidance:','Dasar & panduan:'],['Semua ›','All ›',null],
+['Select Vehicle',null,'Pilih Kendaraan'],['Vehicle',null,'Kendaraan'],
+['Tombol “+ WO” di tabel Maintenance Plan (tab Program) otomatis membuka form ini dengan kendaraan & tugas yang sama.','The “+ WO” button in the Maintenance Plan table (Program tab) opens this form automatically with the same vehicle and task.','Tombol “+ WO” di tabel Rencana Perawatan (tab Program) otomatis membuka formulir ini dengan kendaraan dan tugas yang sama.'],
+['Status Work Order','Work Order status',null],['WO',null,null],
+['Belum mulai','Not started',null],['Dikerjakan','In progress',null],['Ditunda','On hold',null],['Selesai','Done',null],
+['Belum ada kendaraan tersimpan. Tambahkan kendaraan dulu di tab Home untuk membuat Work Order.','No vehicle saved yet. Add a vehicle first in the Home tab to create a Work Order.',null],
+['Sinkron dengan Polaris One diatur di','Polaris One sync is configured in','Sinkron dengan Polaris One diatur di'],
+['(saklar','(the',null],['Sync with Polaris One',null,'Sinkron dengan Polaris One'],
+['per item berarea Automotive, dan','switch per Automotive-area item, and the',null],['Sync now',null,'Sinkron sekarang'],
+/* Task Detail */
+['Cetak PDF','Print PDF',null],['Close ×',null,'Tutup ×'],['Penjelasan','Explanation',null],
+['Pecah Work Order menjadi langkah-langkah kerja (Job Card) yang bisa ditandai selesai satu per satu — rincian jenis pekerjaan, part, dan biaya tiap langkah menjadi total biaya Work Order ini secara otomatis.','Break the Work Order into work steps (Job Cards) that can be marked done one by one — the work type, part, and cost of each step add up to this Work Order\'s total cost automatically.',null],
+['Lihat Spesifikasi Referensi Kendaraan','View Vehicle Reference Specifications',null],
+['Belum ada spesifikasi referensi tersimpan untuk kendaraan ini — isi di tab Parts › Spesifikasi Referensi Kendaraan.','No reference specification saved for this vehicle yet — fill it in under Parts › Vehicle Reference Specifications.',null],
+['Panduan cepat: satu Task = satu langkah kerja. Isi Part Number & Part Brand supaya riwayat part kendaraan akurat; tandai selesai satu per satu.','Quick guide: one Task = one work step. Fill in Part Number & Part Brand so the vehicle\'s part history stays accurate; mark them done one by one.','Panduan cepat: satu Tugas = satu langkah kerja. Isi Nomor Part & Merek Part supaya riwayat part kendaraan akurat; tandai selesai satu per satu.'],
+['Buka Guide ›','Open Guide ›','Buka Panduan ›'],
+['Task Template',null,'Templat Tugas'],['Other (manual)',null,'Lainnya (manual)'],['Task *',null,'Tugas *'],['Work Type',null,'Jenis Pekerjaan'],
+['Part Replacement',null,'Penggantian Part'],['Modification',null,'Modifikasi'],['Repair',null,'Perbaikan'],['Replacement',null,'Penggantian'],
+['Part Care (Clean & Lubricate)',null,'Perawatan Part (Bersihkan & Lumasi)'],['Problem Handling',null,'Penanganan Masalah'],['Analysis',null,'Analisis'],['Other',null,'Lainnya'],
+['Part Name',null,'Nama Part'],['Part Source',null,'Sumber Part'],['OEM',null,null],['Aftermarket',null,null],['Part Number',null,'Nomor Part'],['Part Brand',null,'Merek Part'],
+['Terhubung ke Pustaka Part: ketik nama, nomor part, atau blok katalog (mis.','Linked to the Part Library: type a name, part number, or catalog block (e.g.',null],
+[') di Part Name / Part Number — pilih dari daftar agar nomor part, merk, dan perkiraan harga terisi otomatis.',') in Part Name / Part Number — pick from the list so the part number, brand, and estimated price fill in automatically.',null],
+['Part Cost (Rp)',null,'Biaya Part (Rp)'],['Labor Cost (Rp)',null,'Biaya Jasa (Rp)'],['Technician',null,'Teknisi'],['Description',null,'Deskripsi'],
+['Priority',null,'Prioritas'],['— choose —',null,'— pilih —'],['Low',null,'Rendah'],['Medium',null,'Sedang'],['High',null,'Tinggi'],['Critical',null,'Kritis'],
+['Action Date',null,'Tanggal Tindakan'],['Start Time',null,'Jam Mulai'],['End Time',null,'Jam Selesai'],['Planned Duration (min)',null,'Durasi Rencana (menit)'],
+['+ Add Task',null,'+ Tambah Tugas'],
+['Task (ID · Title)',null,'Tugas (ID · Judul)'],['Type / Part',null,'Jenis / Part'],['Cost',null,'Biaya'],['Status',null,null],['Action',null,'Aksi'],
+['Jadwal & hasil (Action)','Schedule & result (Action)',null],['Action date',null,'Tanggal tindakan'],['Start',null,'Mulai'],['End',null,'Selesai'],
+['Planned (min)',null,'Rencana (mnt)'],['Actual (min)',null,'Aktual (mnt)'],['Result',null,'Hasil'],['Blocker',null,'Hambatan'],['Next action',null,'Tindakan berikutnya'],
+['Sumber part?','Part source?',null],['Not Started',null,'Belum Mulai'],['Progress (%)',null,'Kemajuan (%)'],['Cancel',null,'Batal'],['Delete',null,'Hapus'],
+/* Evidence */
+['Evidence & Technical Records',null,'Bukti & Catatan Teknis'],
+['Lampiran foto/dokumen sebagai bukti hasil pekerjaan untuk Work Order ini — foto kondisi part, nota servis, hasil scan diagnostik, dsb.','Photo/document attachments as proof of the work for this Work Order — part condition photos, service receipts, diagnostic scan results, etc.',null],
+['Evidence Type',null,'Jenis Bukti'],['Before Photo',null,'Foto Sebelum'],['After Photo',null,'Foto Sesudah'],['Service Receipt',null,'Nota Servis'],['Diagnostic/Scan Result',null,'Hasil Diagnostik/Scan'],
+['Evidence Source',null,'Sumber Bukti'],['Upload File',null,'Unggah Berkas'],['Isi Link (URL)','Enter Link (URL)',null],['File (max 15MB)',null,'Berkas (maks 15MB)'],['Link / URL',null,'Tautan / URL'],
+['+ Add Evidence',null,'+ Tambah Bukti'],['No.',null,'No.'],['Type',null,'Jenis'],['Size/Source',null,'Ukuran/Sumber'],
+['Belum ada bukti/catatan untuk Work Order ini','No evidence/records for this Work Order yet',null],['Hapus bukti/catatan ini secara permanen?','Delete this evidence/record permanently?',null],['Yes, Delete',null,'Ya, Hapus'],
+/* Edit */
+['Edit Work Order',null,'Ubah Work Order'],['Title *',null,'Judul *'],['In Progress',null,'Dikerjakan'],['On Hold',null,'Ditunda'],['Completed',null,'Selesai'],['Cancelled',null,'Dibatalkan'],
+['Target Date',null,'Tanggal Target'],['Target KM',null,'KM Target'],['Estimated Hours',null,'Estimasi Jam'],['Completion Date',null,'Tanggal Selesai'],['KM at Completion',null,'KM saat Selesai'],['Notes',null,'Catatan'],
+['Total Cost (from Task Detail)',null,'Total Biaya (dari Rincian Tugas)'],['Rincian biaya:','Cost breakdown:',null],
+['Membatalkan Task tidak menghapus biaya yang sudah tercatat; kosongkan biayanya hanya bila memang tidak pernah keluar. Total WO = rencana + aktual + dibatalkan − refund.','Cancelling a Task does not remove costs already recorded; clear the cost only if it was never spent. WO total = planned + actual + cancelled − refund.','Membatalkan Tugas tidak menghapus biaya yang sudah tercatat; kosongkan biayanya hanya bila memang tidak pernah keluar. Total WO = rencana + aktual + dibatalkan − refund.'],
+['Save Changes',null,'Simpan Perubahan'],['Edit Tasks',null,'Ubah Tugas'],
+/* Complete */
+['Complete Work Order',null,'Selesaikan Work Order'],['Mark as Complete',null,'Tandai Selesai'],
+/* Create */
+['Create New Work Order',null,'Buat Work Order Baru'],
+['Work Order adalah satu kunjungan/kejadian perbaikan — rincian tugas (termasuk pemilihan template dari tab Program) diisi per baris di Task Detail setelah Work Order dibuat.','A Work Order is one repair visit/event — task details (including picking a template from the Program tab) are filled in per row in Task Detail after the Work Order is created.','Work Order adalah satu kunjungan/kejadian perbaikan — rincian tugas (termasuk pemilihan templat dari tab Program) diisi per baris di Rincian Tugas setelah Work Order dibuat.'],
+['Panduan cepat: Priority','Quick guide: Priority','Panduan cepat: Prioritas'],['untuk perawatan rutin,','for routine maintenance,',null],
+['bila menyangkut keselamatan; Status awal','when it affects safety; initial Status',null],['. ID (WO-xxxx) dibuat otomatis.','. ID (WO-xxxx) is created automatically.',null],
+['Planned Start',null,'Rencana Mulai'],['Description / Initial Notes',null,'Deskripsi / Catatan Awal'],['Project',null,null],['— tanpa project —','— no project —',null],
+['Opsional. Pilih project kendaraan ini agar Work Order terhubung sejak dibuat (diperlukan untuk dikirim ke Altair Project Management).','Optional. Pick this vehicle\'s project so the Work Order is linked from creation (required to send it to Altair Project Management).',null],
+['Create Work Order',null,'Buat Work Order'],
+/* List */
+['Work Order List',null,'Daftar Work Order'],['Active',null,'Aktif'],['All',null,'Semua'],['Pekerjaan','Jobs',null],['Catatan cepat (BBM/Angin)','Quick notes (Fuel/Air)',null],['Semua jenis','All kinds',null],
+['Work Order (ID · Title)',null,'Work Order (ID · Judul)'],['Target',null,null],['Total Cost',null,'Total Biaya'],
+['Resume',null,'Lanjutkan'],['Edit',null,'Ubah'],['Task Detail',null,'Rincian Tugas'],['PDF',null,null],['Put On Hold',null,'Tunda'],['Start Working',null,'Mulai Kerjakan'],
+['Hapus Work Order ini secara permanen?','Delete this Work Order permanently?',null],['Kendaraan aktif','Active vehicle',null],
+/* placeholder dan title */
+['mis. Kuras oli lama','e.g. Drain old oil',null],['ketik nama / nomor part / blok untuk cari di Pustaka Part','type a name / part number / block to search the Part Library',null],
+['opsional, mis. 31500KZR602','optional, e.g. 31500KZR602',null],['opsional, mis. Honda Genuine Part','optional, e.g. Honda Genuine Part',null],
+['opsional, biaya part untuk tugas ini','optional, part cost for this task',null],['opsional, biaya jasa/ongkos kerja untuk tugas ini','optional, labor cost for this task',null],
+['opsional, nama teknisi/mekanik yang mengerjakan','optional, name of the technician/mechanic doing the work',null],['opsional, detail tambahan tugas ini','optional, extra details for this task',null],
+['opsional, otomatis dari Start-End bila kosong','optional, automatic from Start-End if empty',null],['Description (opsional)','Description (optional)','Deskripsi (opsional)'],
+['hasil / keputusan','result / decision',null],['apa yang menghambat?','what is blocking?',null],['langkah berikutnya','next step',null],
+['Nama part (opsional)','Part name (optional)',null],['Part Number (opsional)','Part Number (optional)','Nomor Part (opsional)'],['Part Brand (opsional)','Part Brand (optional)','Merek Part (opsional)'],
+['Part Rp',null,'Part Rp'],['Jasa Rp','Labor Rp',null],
+['opsional, mis. jenis dokumen atau ringkasan hasil pemeriksaan','optional, e.g. document type or inspection result summary',null],['https://...',null,null],['opsional','optional',null],
+['KM kendaraan saat Work Order selesai','Vehicle KM when the Work Order is completed',null],['opsional, detail pekerjaan','optional, work details',null],['opsional, catatan hasil pengerjaan','optional, notes on the work result',null],
+['KM kendaraan saat Work Order ini diselesaikan','Vehicle KM when this Work Order is completed',null],['mis. Ganti Oli Mesin','e.g. Change Engine Oil',null],
+['opsional, perkiraan jam kerja total','optional, estimated total work hours',null],['opsional, KM target pelaksanaan (kosongkan jika berbasis tanggal saja)','optional, target KM for execution (leave empty if date-based only)',null],
+['opsional, detail pekerjaan yang perlu dilakukan','optional, details of the work to be done',null],
+['Ubah data Work Order (termasuk yang sudah selesai)','Edit Work Order data (including completed ones)',null],['Cetak Work Order + Task sebagai PDF','Print the Work Order + Tasks as PDF','Cetak Work Order + Tugas sebagai PDF']
+];
+const P_WO = [
+ [/^Rincian Tugas — (.+)$/,'Task Details — $1',null],
+ [/^(\d+) work orders$/,null,'$1 work order'],
+ [/^Menyelesaikan: (.+)$/,'Completing: $1',null],
+ [/^(WO-\d+) · Ubah data Work Order ini\.$/,'$1 · Edit this Work Order\'s data.',null],
+ [/^Rp ([\d.,]+) dari (\d+) tugas di Task Detail\.$/,'Rp $1 from $2 tasks in Task Detail.','Rp $1 dari $2 tugas di Rincian Tugas.'],
+ [/^Rp ([\d.,]+) dari (\d+) tugas — ubah biaya di Task Detail \(tombol Edit Tasks\)\.$/,'Rp $1 from $2 tasks — change costs in Task Detail (Edit Tasks button).','Rp $1 dari $2 tugas — ubah biaya di Rincian Tugas (tombol Ubah Tugas).'],
+ [/^Total biaya Work Order ini: Rp ([\d.,]+) \(Part Rp ([\d.,]+) \+ Jasa Rp ([\d.,]+)\) dari (\d+) tugas\.$/,'Total cost of this Work Order: Rp $1 (Parts Rp $2 + Labor Rp $3) from $4 tasks.',null],
+ [/^Rencana \(Task terbuka\) Rp ([\d.,]+) · Aktual \(Task selesai\) Rp ([\d.,]+) · Dibatalkan Rp ([\d.,]+) · Refund Rp ([\d.,]+)\.$/,'Planned (open Tasks) Rp $1 · Actual (completed Tasks) Rp $2 · Cancelled Rp $3 · Refund Rp $4.','Rencana (Tugas terbuka) Rp $1 · Aktual (Tugas selesai) Rp $2 · Dibatalkan Rp $3 · Refund Rp $4.'],
+ [/^WO: Belum mulai (\d+), Dikerjakan (\d+), Ditunda (\d+), Selesai (\d+)$/,'WOs: Not started $1, In progress $2, On hold $3, Done $4',null],
+ [/^Type \/ Part: (.*)$/,null,'Jenis / Part: $1'],
+ [/^Selesai: (.+)$/,'Done: $1',null]
+];
+
 const ATTRS = ['aria-label','placeholder','title'];
-function tr(s){ const t = s.trim(); if(!t) return null; const m = EN[t]; if(!m) return null; return s.replace(t, m); }
+const SKIP = /^(SCRIPT|STYLE|CODE|PRE|TEXTAREA|NOSCRIPT)$/;
+const M = new Map();   /* teks sumber (trim) -> [en, id] */
+D_WO.forEach(r => M.set(r[0], [r[1], r[2]]));
+Object.keys(EN).forEach(k => { if(!M.has(k)) M.set(k, [EN[k], null]); });
+/* dua arah: setiap varian (sumber, English, Indonesia) menunjuk ke pasangan yang sama, supaya teks hasil kloning DOM tetap bisa diterjemahkan */
+D_WO.slice().forEach(r => { const en = r[1] == null ? r[0] : r[1], id = r[2] == null ? r[0] : r[2]; [r[0], en, id].forEach(k => { if(!M.has(k)) M.set(k, [en, id]); }); });
+Object.keys(EN).forEach(k => { const v = EN[k]; if(!M.has(v)) M.set(v, [v, k]); });
+const WT = { 'Replacement':'Penggantian','Inspection':'Inspeksi','Part Care':'Perawatan Part','Monitoring':'Pemantauan' };
+const P = P_WO.map(r => [r[0], r[1], r[2]]);
+P.push([/^(\d{3}) · (.+) · (Replacement|Inspection|Part Care|Monitoring)$/, null, (m) => m[1] + ' · ' + m[2] + ' · ' + WT[m[3]]]);
+function target(src, lang){
+  const t = src.trim(); if(!t) return null;
+  const e = M.get(t);
+  if(e){ const v = lang === 'en' ? e[0] : e[1]; return v == null ? null : src.replace(t, v); }
+  for(let i = 0; i < P.length; i++){
+    const p = P[i], m = t.match(p[0]); if(!m) continue;
+    const tpl = lang === 'en' ? p[1] : p[2]; if(tpl == null) return null;
+    const out = typeof tpl === 'function' ? tpl(m) : t.replace(p[0], tpl);
+    return src.replace(t, out);
+  }
+  return null;
+}
+const TN = new WeakMap();    /* node teks -> {o: asli, s: yang ditampilkan} */
+const AN = new WeakMap();    /* elemen -> {attr: {o, s}} */
+function setText(n){
+  let r = TN.get(n);
+  if(r && n.nodeValue === r.s){ /* tidak diubah aplikasi */ } else { r = { o: n.nodeValue, s: n.nodeValue }; TN.set(n, r); }
+  const tg = target(r.o, cur); const want = tg == null ? r.o : tg;
+  if(n.nodeValue !== want){ n.nodeValue = want; }
+  r.s = want;
+}
+function setAttrs(e){
+  ATTRS.forEach(a => {
+    const v = e.getAttribute(a); if(v == null) return;
+    let m = AN.get(e); if(!m){ m = {}; AN.set(e, m); }
+    let r = m[a];
+    if(!(r && v === r.s)){ r = { o: v, s: v }; m[a] = r; }
+    const tg = target(r.o, cur); const want = tg == null ? r.o : tg;
+    if(v !== want) e.setAttribute(a, want);
+    r.s = want;
+  });
+}
+let busy = false;
 function walk(root){
-  if(cur !== 'en' || !root) return;
-  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => {
-    const p = n.parentNode; if(!p || /^(SCRIPT|STYLE|CODE|PRE|TEXTAREA|H1|H2|H3)$/.test(p.nodeName)) return NodeFilter.FILTER_REJECT;
-    return n.nodeValue && n.nodeValue.length < 60 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT; } });
-  const todo = []; let n; while((n = w.nextNode())) todo.push(n);
-  todo.forEach(x => { const v = tr(x.nodeValue); if(v != null && v !== x.nodeValue) x.nodeValue = v; });
-  if(root.querySelectorAll) root.querySelectorAll('[aria-label],[placeholder],[title]').forEach(e => ATTRS.forEach(a => { const v = e.getAttribute(a); if(v){ const t = tr(v); if(t != null && t !== v) e.setAttribute(a, t); } }));
+  if(!root || busy) return; busy = true;
+  try{
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => {
+      const p = n.parentNode; if(!p || SKIP.test(p.nodeName) || (p.closest && p.closest('[data-nolang]'))) return NodeFilter.FILTER_REJECT;
+      return n.nodeValue && n.nodeValue.trim() && n.nodeValue.length < 700 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT; } });
+    const todo = []; let n; while((n = w.nextNode())) todo.push(n);
+    todo.forEach(setText);
+    if(root.querySelectorAll) root.querySelectorAll('[aria-label],[placeholder],[title]').forEach(e => { if(!(e.closest && e.closest('[data-nolang]'))) setAttrs(e); });
+  }finally{ busy = false; }
 }
 let pend = 0;
-function schedule(){ if(cur !== 'en' || pend) return; pend = setTimeout(() => { pend = 0; try{ walk(document.body); }catch(e){} }, 150); }
-if(cur === 'en'){
-  try{ document.documentElement.lang = 'en'; }catch(e){}
-  try{ new MutationObserver(schedule).observe(document.body, { childList:true, subtree:true, characterData:true }); }catch(e){}
-  schedule(); window.addEventListener('load', schedule);
+function schedule(){ if(pend) return; pend = setTimeout(() => { pend = 0; try{ walk(document.body); }catch(e){} }, 120); }
+let obs = null;
+function startObs(){
+  try{ obs = new MutationObserver(() => { if(!busy) schedule(); }); obs.observe(document.body, { childList:true, subtree:true, characterData:true }); }catch(e){}
+}
+/* teks asli sebuah elemen (dipakai kode yang membaca judul untuk pencocokan) */
+function origText(el){
+  if(!el) return '';
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null); let s = '', n;
+  while((n = w.nextNode())){ const r = TN.get(n); s += (r && n.nodeValue === r.s) ? r.o : n.nodeValue; }
+  return s;
+}
+
+/* ---------- tombol ID | EN di header ---------- */
+function paintToggle(){
+  const b = document.getElementById('langToggle'); if(!b) return;
+  b.querySelectorAll('button').forEach(x => { const on = x.dataset.l === cur; x.setAttribute('aria-pressed', on ? 'true' : 'false'); x.classList.toggle('on', on); });
+}
+function mountToggle(){
+  if(document.getElementById('langToggle')) return;
+  const vb = document.getElementById('verBadge'); if(!vb || !vb.parentNode) return;
+  const st = document.createElement('style'); st.textContent =
+    '#langToggle{position:absolute;top:calc(env(safe-area-inset-top, 0px) + 6px);right:calc(max(16px, env(safe-area-inset-right, 0px)) + 108px);display:inline-flex;border:1px solid rgba(11,36,71,.28);border-radius:999px;overflow:hidden;background:rgba(255,255,255,.9);color:#0b2447;z-index:5}@media (max-width:1024px){#langToggle{top:auto;bottom:4px}}' +
+    '#langToggle button{all:unset;cursor:pointer;padding:3px 9px;font:600 11px/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;color:inherit;opacity:.75;min-width:26px;text-align:center}' +
+    '#langToggle button.on{background:#0b2447;color:#fff;opacity:1}#langToggle button:focus-visible{outline:2px solid var(--primary,#3d5a80);outline-offset:-2px}';
+  document.head.appendChild(st);
+  const d = document.createElement('div'); d.id = 'langToggle'; d.setAttribute('data-nolang', ''); d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Language / Bahasa');
+  d.innerHTML = '<button type="button" data-l="id" title="Bahasa Indonesia">ID</button><button type="button" data-l="en" title="English">EN</button>';
+  d.addEventListener('click', ev => { const x = ev.target.closest('button'); if(x) L.set(x.dataset.l); });
+  vb.parentNode.insertBefore(d, vb.nextSibling); paintToggle();
 }
 
 /* ---------- kartu Settings ---------- */
 function card(){
-  return `<div class="card-head"><h2>Tentang Aplikasi: Bahasa / Language</h2><span class="status-pill ok">${cur === 'en' ? 'English' : 'Bahasa Indonesia'}</span></div>
-    <p class="hint">Bahasa Indonesia memakai campuran Indonesia dan Inggris seperti biasa. English menerjemahkan label inti (menu, tab, judul kolom, tombol umum). Teks panjang seperti panduan dan regulasi tetap satu bahasa. Pilihan disimpan di browser ini dan berlaku setelah halaman dimuat ulang.</p>
-    <div class="field" style="margin:0;max-width:280px;"><label for="langSel">Bahasa aplikasi / App language</label>
-      <select id="langSel" onchange="AC6.lang.pick(this.value)"><option value="id" ${cur === 'id' ? 'selected' : ''}>Bahasa Indonesia (campuran)</option><option value="en" ${cur === 'en' ? 'selected' : ''}>English</option></select></div>
-    <div class="row-actions" style="margin-top:8px;"><button type="button" class="primary" onclick="AC6.lang.apply()">Terapkan / Apply</button></div>`;
+  const en = cur === 'en';
+  return `<div class="card-head"><h2>${en ? 'About the App: Language' : 'Tentang Aplikasi: Bahasa / Language'}</h2><span class="status-pill ok">${en ? 'English' : 'Bahasa Indonesia'}</span></div>
+    <p class="hint">${en ? 'Use the ID | EN button in the header to switch instantly, no reload needed. Coverage is built panel by panel: Work Order and the side menu are complete; panels not yet translated stay in their original language.' : 'Pakai tombol ID | EN di header untuk berganti seketika tanpa muat ulang. Terjemahan dibangun bertahap per panel: Work Order dan menu samping sudah lengkap; panel yang belum diterjemahkan tetap berbahasa aslinya.'}</p>
+    <div class="field" style="margin:0;max-width:280px;"><label for="langSel">${en ? 'App language' : 'Bahasa aplikasi'}</label>
+      <select id="langSel" onchange="AC6.lang.set(this.value)"><option value="id" ${cur === 'id' ? 'selected' : ''}>Bahasa Indonesia</option><option value="en" ${en ? 'selected' : ''}>English</option></select></div>`;
 }
-let draft = cur;
 const L = {
   get(){ return cur; },
-  pick(v){ draft = v === 'en' ? 'en' : 'id'; },
-  apply(){ try{ localStorage.setItem(KEY, draft); }catch(e){} location.reload(); }
+  set(v){ cur = v === 'en' ? 'en' : 'id'; try{ localStorage.setItem(KEY, cur); }catch(e){} try{ document.documentElement.lang = cur; }catch(e){} paintToggle(); walk(document.body); try{ mount(); }catch(e){} },
+  pick(v){ draft = v; }, apply(){ L.set(draft); },
+  text: origText, translate: target, coverage(){ return M.size + P.length; }
 };
+let draft = cur;
 A.lang = L;
 function mount(){
   const root = document.getElementById('ac6SettingsRoot'); if(!root) return;
   let c = document.getElementById('langCard');
   if(!c){ c = document.createElement('div'); c.id = 'langCard'; c.className = 'card'; c.style.marginTop = '12px'; root.appendChild(c); }
-  c.innerHTML = card();
+  c.innerHTML = card(); walk(c);
 }
 const orig = A.settings.render;
 A.settings.render = function(){ const out = orig.apply(this, arguments); try{ mount(); }catch(e){} return out; };
+function init(){ mountToggle(); try{ document.documentElement.lang = cur; }catch(e){} startObs(); walk(document.body); }
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+window.addEventListener('load', schedule);
 })();
 </script>
 <script id="chainScript">
@@ -23105,7 +23278,7 @@ if(document.readyState === 'loading') document.addEventListener('DOMContentLoade
   window.AC6 = window.AC6 || {}; AC6.woProject = { fill:fill };
 })();
 </script>
-<script id="verScript">window.ALTAIR_BUILD={version:'3.0',rev:107,date:'2026-12-20'};(function(){try{var b=window.ALTAIR_BUILD,e=document.getElementById('verBadge');if(!e)return;e.querySelector('.vb-ver').textContent='v'+b.version;e.querySelector('.vb-rev').textContent='Rev '+b.rev;var d=new Date(b.date+'T00:00:00'),t=isNaN(d)?b.date:d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});e.title='Altair Auto versi '+b.version+', revisi '+b.rev+' ('+t+')';}catch(_){}})();</script>
+<script id="verScript">window.ALTAIR_BUILD={version:'3.0',rev:108,date:'2026-12-20'};(function(){try{var b=window.ALTAIR_BUILD,e=document.getElementById('verBadge');if(!e)return;e.querySelector('.vb-ver').textContent='v'+b.version;e.querySelector('.vb-rev').textContent='Rev '+b.rev;var d=new Date(b.date+'T00:00:00'),t=isNaN(d)?b.date:d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});e.title='Altair Auto versi '+b.version+', revisi '+b.rev+' ('+t+')';}catch(_){}})();</script>
 <script>/* Rev 53: kalkulator biaya tetap vs variabel (Konsep > 7). Hanya hitung di layar, tidak menyimpan apa pun. */
 (function(){function n(v){return Number(String(v||'').replace(/\./g,'').replace(',','.').replace(/[^0-9.\-]/g,''))||0;}
 function f(x,d){return Number(x).toLocaleString('id-ID',{maximumFractionDigits:d==null?0:d});}
@@ -26218,7 +26391,7 @@ function injectCss(){ if($('#navxStyle')) return; var s = document.createElement
 
 /* ---------- tab di dalam satu menu ---------- */
 var TABS = {};
-function titleOf(el){ var h = el.querySelector('h1,h2,h3'); return (h ? h.textContent : '').replace(/\s+/g, ' ').trim(); }
+function titleOf(el){ var h = el.querySelector('h1,h2,h3'); return (h ? (window.AC6 && AC6.lang && AC6.lang.text ? AC6.lang.text(h) : h.textContent) : '').replace(/\s+/g, ' ').trim(); }
 function cands(def){
   var out = [], seen = [];
   def.scopes.forEach(function(sel){ var sc = $(sel); if(!sc) return; Array.prototype.forEach.call(sc.children, function(c){
@@ -26432,7 +26605,7 @@ function renderChips(name){
   bar.setAttribute('data-sig', sig);
   bar.innerHTML = vs.length ? '<span class="hint" style="align-self:center;margin-right:4px">Kendaraan:</span>' + vs.map(function(v){ return '<button type="button" data-v="' + esc(v.id) + '" class="' + (v.id === act ? 'on' : '') + '" aria-pressed="' + (v.id === act) + '">' + esc(vName(v)) + '</button>'; }).join('') : '';
   var card = sel.closest('.card'); if(card && !card.getAttribute('data-vc')){ card.setAttribute('data-vc', '1'); var h2 = card.querySelector('h2'), f = sel.closest('.field'); if(h2) h2.hidden = true; if(f) f.hidden = true;
-    if(!card.innerText.replace(/Select Vehicle|Vehicle/g, '').trim()) card.hidden = true; }
+    if(!card.innerText.replace(/Select Vehicle|Pilih Kendaraan|Vehicle|Kendaraan/g, '').trim()) card.hidden = true; }
 }
 function moveList(name, listRe, formRe, btnLabel){
   var panel = $('#panel-' + name); if(!panel || $('#nvq-' + name)) return; var list, form;
