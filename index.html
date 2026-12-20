@@ -6446,6 +6446,142 @@ Dimensi
     <div id="workOrderContent">
       <div id="intRowMsg" class="msg" role="status" aria-live="polite"></div>
       <p class="hint" style="margin:0 0 10px;">Sinkron dengan Polaris One diatur di <a href="#" onclick="showPanel('settings');return false;">Settings &rarr; Connections &rarr; Polaris One</a> (saklar <em>Sync with Polaris One</em> per item berarea Automotive, dan <em>Sync now</em>).</p>
+      <div class="card" id="jcCard" hidden>
+        <div class="card-title-row">
+          <h2 id="jcTitle">Task Detail</h2>
+          <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><button type="button" class="ghost" style="padding:4px 10px;font-size:12px;" onclick="REPORTS.openWo(jcActiveWorkOrderId)">Cetak PDF</button><button class="link-close" onclick="closeJobCardPanel()">Close &times;</button></span>
+        </div>
+        <p class="hint">Pecah Work Order menjadi langkah-langkah kerja (Job Card) yang bisa ditandai selesai satu per satu &mdash; rincian jenis pekerjaan, part, dan biaya tiap langkah menjadi total biaya Work Order ini secara otomatis.</p>
+        <details style="margin-bottom:14px;">
+          <summary style="cursor:pointer;font-weight:600;font-size:13px;color:var(--accent);">Lihat Spesifikasi Referensi Kendaraan</summary>
+          <div id="jcSpecRefBox" style="margin-top:8px;"></div>
+        </details>
+        <p class="hint guide-tip">Panduan cepat: satu Task = satu langkah kerja. Isi Part Number &amp; Part Brand supaya riwayat part kendaraan akurat; tandai selesai satu per satu. <a href="#" onclick="showPanel('guide');return false;">Buka Guide &rsaquo;</a></p>
+        <form id="jcAddForm">
+          <div class="field">
+            <label for="jc_task">Task Template</label>
+            <select id="jc_task" onchange="onJcTaskChange()">
+              <option value="">Other (manual)</option>
+            </select>
+          </div>
+          <div class="grid2">
+            <div class="field"><label for="jc_judul">Task *</label><input id="jc_judul" required placeholder="mis. Kuras oli lama"></div>
+            <div class="field">
+              <label for="jc_jenis">Work Type</label>
+              <select id="jc_jenis" onchange="onJcJenisChange()">
+                <option value="ganti_part">Part Replacement</option>
+                <option value="modifikasi">Modification</option>
+                <option value="repair">Repair</option>
+                <option value="replacement">Replacement</option>
+                <option value="perawatan">Part Care (Clean &amp; Lubricate)</option>
+                <option value="problem_handling">Problem Handling</option>
+                <option value="analysis">Analysis</option>
+                <option value="lainnya" selected>Other</option>
+              </select>
+              <div class="hint" id="jcJenisHint" style="margin-top:4px;font-size:12px;"></div>
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="field">
+              <label for="jc_part_nama">Part Name</label>
+              <input id="jc_part_nama" list="jcPartList" oninput="onJcPartNameInput()" placeholder="ketik untuk cari riwayat part">
+              <datalist id="jcPartList"></datalist>
+              <div class="hint" id="jcPartHint" style="margin-top:4px;font-size:12px;"></div>
+            </div>
+            <div class="field">
+              <label for="jc_part_sumber">Part Source</label>
+              <select id="jc_part_sumber">
+                <option value="">&mdash;</option>
+                <option value="oem">OEM</option>
+                <option value="aftermarket">Aftermarket</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="field"><label for="jc_part_nomor">Part Number</label><input id="jc_part_nomor" placeholder="opsional, mis. 31500KZR602"></div>
+            <div class="field"><label for="jc_part_merk">Part Brand</label><input id="jc_part_merk" placeholder="opsional, mis. Honda Genuine Part"></div>
+          </div>
+          <div id="jcPartLib" style="margin:0 0 12px;"></div>
+          <div class="grid2">
+            <div class="field"><label for="jc_biaya_part">Part Cost (Rp)</label><input id="jc_biaya_part" type="number" min="0" placeholder="opsional, biaya part untuk tugas ini"></div>
+            <div class="field"><label for="jc_biaya_jasa">Labor Cost (Rp)</label><input id="jc_biaya_jasa" type="number" min="0" placeholder="opsional, biaya jasa/ongkos kerja untuk tugas ini"></div>
+          </div>
+          <div class="grid2">
+            <div class="field"><label for="jc_teknisi">Technician</label><input id="jc_teknisi" placeholder="opsional, nama teknisi/mekanik yang mengerjakan"></div>
+            <div class="field"><label for="jc_deskripsi">Description</label><input id="jc_deskripsi" placeholder="opsional, detail tambahan tugas ini"></div>
+          </div>
+          <div class="grid2">
+            <div class="field"><label for="jc_prioritas">Priority</label>
+              <select id="jc_prioritas"><option value="" selected>&mdash; choose &mdash;</option><option value="rendah">Low</option><option value="normal">Medium</option><option value="tinggi">High</option><option value="kritis">Critical</option></select></div>
+            <div class="field"><label for="jc_tanggal_aksi">Action Date</label><input id="jc_tanggal_aksi" type="date"></div>
+          </div>
+          <div class="grid2">
+            <div class="field"><label for="jc_jam_mulai">Start Time</label><input id="jc_jam_mulai" type="time"></div>
+            <div class="field"><label for="jc_jam_selesai">End Time</label><input id="jc_jam_selesai" type="time"></div>
+          </div>
+          <div class="field"><label for="jc_planned_min">Planned Duration (min)</label><input id="jc_planned_min" type="number" min="0" placeholder="opsional, otomatis dari Start-End bila kosong"></div>
+          <div class="row-actions">
+            <button class="primary" type="submit">+ Add Task</button>
+          </div>
+          <div class="msg" id="jcMsg"></div>
+        </form>
+        <div class="hint" id="jcSubtotalHint" style="margin-top:12px;"></div>
+        <div class="table-scroll"><table class="reftable" style="margin-top:8px;">
+          <thead><tr><th>Task (ID &middot; Title)</th><th>Type / Part</th><th>Cost</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="jcListBody"></tbody>
+        </table></div>
+      </div>
+
+      <div class="card" id="trCard" hidden>
+        <div class="card-title-row">
+          <h2 id="trTitle">Evidence &amp; Technical Records</h2>
+        </div>
+        <p class="hint">Lampiran foto/dokumen sebagai bukti hasil pekerjaan untuk Work Order ini &mdash; foto kondisi part, nota servis, hasil scan diagnostik, dsb.</p>
+        <form id="trForm">
+          <div class="grid2">
+            <div class="field">
+              <label for="tr_jenis">Evidence Type</label>
+              <select id="tr_jenis">
+                <option value="foto_sebelum">Before Photo</option>
+                <option value="foto_sesudah">After Photo</option>
+                <option value="nota_servis">Service Receipt</option>
+                <option value="hasil_diagnostik">Diagnostic/Scan Result</option>
+                <option value="lainnya" selected>Other</option>
+              </select>
+            </div>
+            <div class="field"><label for="tr_keterangan">Description</label><input id="tr_keterangan" placeholder="opsional, mis. jenis dokumen atau ringkasan hasil pemeriksaan"></div>
+          </div>
+          <div class="field">
+            <label>Evidence Source</label>
+            <div class="chip-row" id="trSourceRow" style="margin-bottom:0;">
+              <button type="button" class="chip-btn active" id="trSourceFileBtn" onclick="setTrSource('file')">Upload File</button>
+              <button type="button" class="chip-btn" id="trSourceLinkBtn" onclick="setTrSource('link')">Isi Link (URL)</button>
+            </div>
+          </div>
+          <div class="field" id="tr_file_field">
+            <label for="tr_file">File (max 15MB)</label>
+            <input id="tr_file" type="file">
+          </div>
+          <div class="field" id="tr_url_field" hidden>
+            <label for="tr_url">Link / URL</label>
+            <input id="tr_url" type="text" placeholder="https://...">
+          </div>
+          <div class="row-actions">
+            <button class="primary" id="trSubmitBtn" type="submit">+ Add Evidence</button>
+          </div>
+          <div class="msg" id="trFormMsg"></div>
+        </form>
+        <div class="table-scroll"><table class="reftable" id="technicalRecordTable" style="margin-top:14px;">
+          <thead><tr><th>No.</th><th>Type</th><th>Description</th><th>Size/Source</th><th>Action</th></tr></thead>
+          <tbody id="trListBody"></tbody>
+        </table></div>
+        <div class="confirm-row" id="trDeleteConfirm" hidden>
+          <span>Hapus bukti/catatan ini secara permanen?</span>
+          <button class="danger-solid" onclick="confirmDeleteTechnicalRecord()">Yes, Delete</button>
+          <button class="ghost" onclick="cancelDeleteTechnicalRecordConfirm()">Cancel</button>
+        </div>
+      </div>
+
       <div class="card" id="woEditCard" hidden>
         <div class="card-title-row">
           <h2>Edit Work Order</h2>
@@ -6589,141 +6725,7 @@ Dimensi
         </div>
       </div>
 
-      <div class="card" id="jcCard" hidden>
-        <div class="card-title-row">
-          <h2 id="jcTitle">Task Detail</h2>
-          <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><button type="button" class="ghost" style="padding:4px 10px;font-size:12px;" onclick="REPORTS.openWo(jcActiveWorkOrderId)">Cetak PDF</button><button class="link-close" onclick="closeJobCardPanel()">Close &times;</button></span>
-        </div>
-        <p class="hint">Pecah Work Order menjadi langkah-langkah kerja (Job Card) yang bisa ditandai selesai satu per satu &mdash; rincian jenis pekerjaan, part, dan biaya tiap langkah menjadi total biaya Work Order ini secara otomatis.</p>
-        <details style="margin-bottom:14px;">
-          <summary style="cursor:pointer;font-weight:600;font-size:13px;color:var(--accent);">Lihat Spesifikasi Referensi Kendaraan</summary>
-          <div id="jcSpecRefBox" style="margin-top:8px;"></div>
-        </details>
-        <p class="hint guide-tip">Panduan cepat: satu Task = satu langkah kerja. Isi Part Number &amp; Part Brand supaya riwayat part kendaraan akurat; tandai selesai satu per satu. <a href="#" onclick="showPanel('guide');return false;">Buka Guide &rsaquo;</a></p>
-        <form id="jcAddForm">
-          <div class="field">
-            <label for="jc_task">Task Template</label>
-            <select id="jc_task" onchange="onJcTaskChange()">
-              <option value="">Other (manual)</option>
-            </select>
-          </div>
-          <div class="grid2">
-            <div class="field"><label for="jc_judul">Task *</label><input id="jc_judul" required placeholder="mis. Kuras oli lama"></div>
-            <div class="field">
-              <label for="jc_jenis">Work Type</label>
-              <select id="jc_jenis" onchange="onJcJenisChange()">
-                <option value="ganti_part">Part Replacement</option>
-                <option value="modifikasi">Modification</option>
-                <option value="repair">Repair</option>
-                <option value="replacement">Replacement</option>
-                <option value="perawatan">Part Care (Clean &amp; Lubricate)</option>
-                <option value="problem_handling">Problem Handling</option>
-                <option value="analysis">Analysis</option>
-                <option value="lainnya" selected>Other</option>
-              </select>
-              <div class="hint" id="jcJenisHint" style="margin-top:4px;font-size:12px;"></div>
-            </div>
-          </div>
-          <div class="grid2">
-            <div class="field">
-              <label for="jc_part_nama">Part Name</label>
-              <input id="jc_part_nama" list="jcPartList" oninput="onJcPartNameInput()" placeholder="ketik untuk cari riwayat part">
-              <datalist id="jcPartList"></datalist>
-              <div class="hint" id="jcPartHint" style="margin-top:4px;font-size:12px;"></div>
-            </div>
-            <div class="field">
-              <label for="jc_part_sumber">Part Source</label>
-              <select id="jc_part_sumber">
-                <option value="">&mdash;</option>
-                <option value="oem">OEM</option>
-                <option value="aftermarket">Aftermarket</option>
-              </select>
-            </div>
-          </div>
-          <div class="grid2">
-            <div class="field"><label for="jc_part_nomor">Part Number</label><input id="jc_part_nomor" placeholder="opsional, mis. 31500KZR602"></div>
-            <div class="field"><label for="jc_part_merk">Part Brand</label><input id="jc_part_merk" placeholder="opsional, mis. Honda Genuine Part"></div>
-          </div>
-          <div id="jcPartLib" style="margin:0 0 12px;"></div>
-          <div class="grid2">
-            <div class="field"><label for="jc_biaya_part">Part Cost (Rp)</label><input id="jc_biaya_part" type="number" min="0" placeholder="opsional, biaya part untuk tugas ini"></div>
-            <div class="field"><label for="jc_biaya_jasa">Labor Cost (Rp)</label><input id="jc_biaya_jasa" type="number" min="0" placeholder="opsional, biaya jasa/ongkos kerja untuk tugas ini"></div>
-          </div>
-          <div class="grid2">
-            <div class="field"><label for="jc_teknisi">Technician</label><input id="jc_teknisi" placeholder="opsional, nama teknisi/mekanik yang mengerjakan"></div>
-            <div class="field"><label for="jc_deskripsi">Description</label><input id="jc_deskripsi" placeholder="opsional, detail tambahan tugas ini"></div>
-          </div>
-          <div class="grid2">
-            <div class="field"><label for="jc_prioritas">Priority</label>
-              <select id="jc_prioritas"><option value="" selected>&mdash; choose &mdash;</option><option value="rendah">Low</option><option value="normal">Medium</option><option value="tinggi">High</option><option value="kritis">Critical</option></select></div>
-            <div class="field"><label for="jc_tanggal_aksi">Action Date</label><input id="jc_tanggal_aksi" type="date"></div>
-          </div>
-          <div class="grid2">
-            <div class="field"><label for="jc_jam_mulai">Start Time</label><input id="jc_jam_mulai" type="time"></div>
-            <div class="field"><label for="jc_jam_selesai">End Time</label><input id="jc_jam_selesai" type="time"></div>
-          </div>
-          <div class="field"><label for="jc_planned_min">Planned Duration (min)</label><input id="jc_planned_min" type="number" min="0" placeholder="opsional, otomatis dari Start-End bila kosong"></div>
-          <div class="row-actions">
-            <button class="primary" type="submit">+ Add Task</button>
-          </div>
-          <div class="msg" id="jcMsg"></div>
-        </form>
-        <div class="hint" id="jcSubtotalHint" style="margin-top:12px;"></div>
-        <div class="table-scroll"><table class="reftable" style="margin-top:8px;">
-          <thead><tr><th>Task (ID &middot; Title)</th><th>Type / Part</th><th>Cost</th><th>Status</th><th>Action</th></tr></thead>
-          <tbody id="jcListBody"></tbody>
-        </table></div>
-      </div>
 
-      <div class="card" id="trCard" hidden>
-        <div class="card-title-row">
-          <h2 id="trTitle">Evidence &amp; Technical Records</h2>
-        </div>
-        <p class="hint">Lampiran foto/dokumen sebagai bukti hasil pekerjaan untuk Work Order ini &mdash; foto kondisi part, nota servis, hasil scan diagnostik, dsb.</p>
-        <form id="trForm">
-          <div class="grid2">
-            <div class="field">
-              <label for="tr_jenis">Evidence Type</label>
-              <select id="tr_jenis">
-                <option value="foto_sebelum">Before Photo</option>
-                <option value="foto_sesudah">After Photo</option>
-                <option value="nota_servis">Service Receipt</option>
-                <option value="hasil_diagnostik">Diagnostic/Scan Result</option>
-                <option value="lainnya" selected>Other</option>
-              </select>
-            </div>
-            <div class="field"><label for="tr_keterangan">Description</label><input id="tr_keterangan" placeholder="opsional, mis. jenis dokumen atau ringkasan hasil pemeriksaan"></div>
-          </div>
-          <div class="field">
-            <label>Evidence Source</label>
-            <div class="chip-row" id="trSourceRow" style="margin-bottom:0;">
-              <button type="button" class="chip-btn active" id="trSourceFileBtn" onclick="setTrSource('file')">Upload File</button>
-              <button type="button" class="chip-btn" id="trSourceLinkBtn" onclick="setTrSource('link')">Isi Link (URL)</button>
-            </div>
-          </div>
-          <div class="field" id="tr_file_field">
-            <label for="tr_file">File (max 15MB)</label>
-            <input id="tr_file" type="file">
-          </div>
-          <div class="field" id="tr_url_field" hidden>
-            <label for="tr_url">Link / URL</label>
-            <input id="tr_url" type="text" placeholder="https://...">
-          </div>
-          <div class="row-actions">
-            <button class="primary" id="trSubmitBtn" type="submit">+ Add Evidence</button>
-          </div>
-          <div class="msg" id="trFormMsg"></div>
-        </form>
-        <div class="table-scroll"><table class="reftable" id="technicalRecordTable" style="margin-top:14px;">
-          <thead><tr><th>No.</th><th>Type</th><th>Description</th><th>Size/Source</th><th>Action</th></tr></thead>
-          <tbody id="trListBody"></tbody>
-        </table></div>
-        <div class="confirm-row" id="trDeleteConfirm" hidden>
-          <span>Hapus bukti/catatan ini secara permanen?</span>
-          <button class="danger-solid" onclick="confirmDeleteTechnicalRecord()">Yes, Delete</button>
-          <button class="ghost" onclick="cancelDeleteTechnicalRecordConfirm()">Cancel</button>
-        </div>
-      </div>
     </div>
   </div><!-- /panel-workorder -->
 
@@ -7935,7 +7937,8 @@ Dimensi
             <tr><td class="mono">2026-10-28</td><td>Rev 10: layar iPhone tidak lagi memperbesar halaman sendiri saat mengetik (kolom isian berfont 16px di layar sentuh) dan kolom tanggal tidak melebihi lebar layar.</td></tr>
             <tr><td class="mono">2026-10-31</td><td>Rev 11: koneksi Tuntas / VEGA TEMPUS dipensiunkan (digantikan Polaris One); Task template Suzuki All New Ertiga bertambah 33 item dari buku servis Paket A&ndash;D dan tabel jadwal berkala 32 baris (bahasa Inggris, tanpa duplikat).</td></tr>
             <tr><td class="mono">2026-10-31</td><td>Rev 12: pilihan Work Type (jenis pekerjaan Task) dan kotak pencarian option box diubah ke bahasa Inggris (nilai data tidak berubah).</td></tr>
-            <tr><td class="mono">2026-12-20</td><td>Rev 106: (1) penjadwal otomatis Polaris tidak lagi menimpa project Work Order yang sudah terisi di database dengan data lama di layar (pembaruan memakai syarat project masih kosong); (2) formulir Create Work Order dipindah ke atas daftar Work Order dan diberi pilihan Project (opsional, project kendaraan terpilih); (3) dua kartu Altair Project Management di Connections disatukan menjadi satu kartu dengan bagian Impor dan Kirim (cara kerja keduanya tidak diubah); (4) kartu Katalog part menjadi rujukan katalog resmi Honda tanpa API berbayar.</td></tr>
+            <tr><td class="mono">2026-12-20</td><td>Rev 107: kartu Rincian Tugas (Task Detail) dan kartu Evidence &amp; Technical Records dipindah ke bagian atas halaman Work Order (di atas formulir dan daftar), sehingga saat dibuka dari daftar tidak perlu menggulir jauh ke bawah. Isi dan fungsinya tidak berubah. Daftar Work Order kini diurutkan dari yang terbaru dibuat di paling atas (semua filter), dan formulir Log New Defect tetap di atas daftar Defect (panel lain sudah berformulir di atas).</td></tr>
+<tr><td class="mono">2026-12-20</td><td>Rev 106: (1) penjadwal otomatis Polaris tidak lagi menimpa project Work Order yang sudah terisi di database dengan data lama di layar (pembaruan memakai syarat project masih kosong); (2) formulir Create Work Order dipindah ke atas daftar Work Order dan diberi pilihan Project (opsional, project kendaraan terpilih); (3) dua kartu Altair Project Management di Connections disatukan menjadi satu kartu dengan bagian Impor dan Kirim (cara kerja keduanya tidak diubah); (4) kartu Katalog part menjadi rujukan katalog resmi Honda tanpa API berbayar.</td></tr>
 <tr><td class="mono">2026-12-19</td><td>Rev 105: menu dikelompokkan ulang menurut tujuan dan fungsi (butir 2-3): Service dipecah menjadi Rencana (Program, Service Packages, Plan Board, Project), Eksekusi (Work Order, Event, Appraisal), Kondisi &amp; Mutu (Defects, Inspection, Problem, Electrical) dan Parts (Parts, Part Library); Insight memuat Analitik &amp; Biaya dan Reports (Cost ikut di Analitik &amp; Biaya); grup Rencana, Kondisi &amp; Mutu, dan Parts langsung membuka panelnya; Library dan Settings tetap. Tidak ada panel dihapus atau diganti nama; kunci grup lama tetap diterima.</td></tr>
             <tr><td class="mono">2026-12-19</td><td>Rev 104: (1) pencarian semua option box memahami padanan Indonesia-Inggris untuk 22 kelompok istilah otomotif (oli/oil, rem/brake, ban/tire, aki/battery, dan seterusnya), sehingga Task Template ditemukan dari kedua bahasa; (2) G5 Pernyataan Budaya Mutu dan Etika (ISO 9001 5.1.1) sebagai draf di Dasar dan Referensi, menunggu persetujuan pemilik.</td></tr>
             <tr><td class="mono">2026-12-19</td><td>Rev 103: kartu &ldquo;Penilaian Bengkel&rdquo; di Direktori Mitra (G3, ISO 9001 8.4.3): per bengkel dari kolom Bengkel pada Work Order: jumlah WO, tingkat tuntas (selesai dibanding selesai+batal), ketepatan terhadap tanggal target, rata-rata biaya jasa; angka tampil setelah minimal 3 WO selesai atau batal. Hanya membaca; tanpa SQL.</td></tr>
@@ -10265,10 +10268,10 @@ function renderWorkOrderPage(){
     if(woFilter === 'aktif') return w.status === 'open' || w.status === 'proses' || w.status === 'tunda';
     return w.status === woFilter;
   }).sort((a, b) => {
-    if(isActionableFilter){
-      return new Date(a.tanggal_target || a.created_at) - new Date(b.tanggal_target || b.created_at);
-    }
-    return new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at);
+    /* Rev 107: Work Order terbaru dibuat selalu di paling atas (semua filter) */
+    const d = new Date(b.created_at || 0) - new Date(a.created_at || 0);
+    if(d) return d;
+    return String(b.nomor_wo || '').localeCompare(String(a.nomor_wo || ''), undefined, { numeric:true });
   });
 
   document.getElementById('woCount').textContent = list.length + ' work orders';
@@ -23102,7 +23105,7 @@ if(document.readyState === 'loading') document.addEventListener('DOMContentLoade
   window.AC6 = window.AC6 || {}; AC6.woProject = { fill:fill };
 })();
 </script>
-<script id="verScript">window.ALTAIR_BUILD={version:'3.0',rev:106,date:'2026-12-20'};(function(){try{var b=window.ALTAIR_BUILD,e=document.getElementById('verBadge');if(!e)return;e.querySelector('.vb-ver').textContent='v'+b.version;e.querySelector('.vb-rev').textContent='Rev '+b.rev;var d=new Date(b.date+'T00:00:00'),t=isNaN(d)?b.date:d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});e.title='Altair Auto versi '+b.version+', revisi '+b.rev+' ('+t+')';}catch(_){}})();</script>
+<script id="verScript">window.ALTAIR_BUILD={version:'3.0',rev:107,date:'2026-12-20'};(function(){try{var b=window.ALTAIR_BUILD,e=document.getElementById('verBadge');if(!e)return;e.querySelector('.vb-ver').textContent='v'+b.version;e.querySelector('.vb-rev').textContent='Rev '+b.rev;var d=new Date(b.date+'T00:00:00'),t=isNaN(d)?b.date:d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});e.title='Altair Auto versi '+b.version+', revisi '+b.rev+' ('+t+')';}catch(_){}})();</script>
 <script>/* Rev 53: kalkulator biaya tetap vs variabel (Konsep > 7). Hanya hitung di layar, tidak menyimpan apa pun. */
 (function(){function n(v){return Number(String(v||'').replace(/\./g,'').replace(',','.').replace(/[^0-9.\-]/g,''))||0;}
 function f(x,d){return Number(x).toLocaleString('id-ID',{maximumFractionDigits:d==null?0:d});}
@@ -26460,7 +26463,7 @@ function svcShow(name){
   if(name === 'kpi') kpiWho();
   if(SVCP.indexOf(name) >= 0) renderChips(name);
   if(name === 'workorder'){ actionQueue(); }
-  if(name === 'kerusakan') moveList('kerusakan', /^Defect List/i, /^Log New Defect/i, '+ Catat kerusakan baru');
+  /* Rev 107: formulir Log New Defect tetap di atas daftar (tidak dipindah) */
   if(name === 'program'){ var h = $('#panel-program .card .hint'); if(h && /akurasi meningkat/i.test(h.textContent)) h.innerHTML = 'Perkiraan jatuh tempo memakai KM saat ini dan tahun kendaraan. Untuk jadwal berdasarkan KM servis yang benar-benar tercatat, buka tab <strong>Paket Service</strong>.'; }
   if(name === 'planboard'){ var r = $('#planRoot'); var e = $('#nvPbEmpty'); if(r && !r.textContent.trim()){ if(!e){ e = document.createElement('div'); e.id = 'nvPbEmpty'; e.className = 'card'; e.innerHTML = '<p>Plan Board belum menampilkan jadwal. Papan ini terisi setelah Auto-create diaktifkan untuk kendaraan (Settings) dan Program 5 Tahun tersedia.</p><button type="button" class="ghost" onclick="showPanel(\'program\')">Buka Program ›</button> <button type="button" class="ghost" onclick="showPanel(\'settings\')">Buka Settings ›</button>'; r.parentNode.insertBefore(e, r); } } else if(e) e.parentNode.removeChild(e); }
 }
